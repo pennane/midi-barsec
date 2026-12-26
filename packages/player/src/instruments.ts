@@ -1,14 +1,8 @@
 import { Spec } from 'parser'
 import { Instrument, SoundStyle } from './models'
 import { richInstrumentForProgramNumber } from './richInstruments'
-import { seashore } from './soundEffects'
+import { noiseEffects } from './soundEffects'
 import { createSynth } from './synth'
-
-export const silent = createSynth({
-  wave: 'triangle',
-  envelope: {},
-  gainMultiplier: 0
-})
 
 export const instruments = {
   basic: {
@@ -213,13 +207,6 @@ export const instruments = {
   }
 }
 
-/** A swelling noise, which no tone sounds like */
-const isReverseCymbal = (programNumber: number): boolean =>
-  programNumber === Spec.GeneralMidiInstrument.Instrument.ReverseCymbal
-
-const isSeashore = (programNumber: number): boolean =>
-  programNumber === Spec.GeneralMidiInstrument.Instrument.Seashore
-
 const chiptuneInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument => {
@@ -244,31 +231,21 @@ const chiptuneInstrumentForProgramNumber = (
       instruments.groups.synthEffects
     ],
     [Spec.GeneralMidiInstrument.isEthnic, instruments.groups.ethnic],
-    [isReverseCymbal, () => silent],
     [Spec.GeneralMidiInstrument.isPercussive, instruments.groups.percussive],
-    [isSeashore, () => seashore],
     [Spec.GeneralMidiInstrument.isSoundEffects, instruments.groups.soundEffects]
   ]
 
   const match = conditions.find(([pred, _]) => pred(programNumber))
 
-  if (!match) {
-    console.info(
-      'unhandled instrument',
-      Spec.GeneralMidiInstrument.InstrumentLookup[
-        programNumber as Spec.GeneralMidiInstrument.Instrument
-      ]
-    )
-    return silent
-  }
-
-  return match[1]()
+  return match ? match[1]() : instruments.basic.default()
 }
 
 export const instrumentsForProgramNumber = (
   programNumber: number
 ): Record<SoundStyle, Instrument> => {
-  const chiptune = chiptuneInstrumentForProgramNumber(programNumber)
+  const chiptune =
+    noiseEffects.get(programNumber) ??
+    chiptuneInstrumentForProgramNumber(programNumber)
   const rich = richInstrumentForProgramNumber(programNumber) ?? chiptune
   return { chiptune, rich }
 }

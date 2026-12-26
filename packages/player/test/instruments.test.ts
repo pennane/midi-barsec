@@ -18,15 +18,20 @@ const isAudible = (program: Spec.GeneralMidiInstrument.Instrument) => {
   return loudnessOf(noises[0] ?? oscillators[0]) > 0
 }
 
-test('only the reverse cymbal is silent, a tone would not sound like it', () => {
+test('every instrument can be heard', () => {
   const silent = Object.values(Instrument).filter((i) => !isAudible(i))
 
-  expect(silent).toEqual([Instrument.ReverseCymbal])
+  expect(silent).toEqual([])
 })
 
-test('seashore is noise instead of a tone, and stops with its note', () => {
+test.each([
+  Instrument.ReverseCymbal,
+  Instrument.Seashore,
+  Instrument.Helicopter,
+  Instrument.Applause
+])('sound effect %i is noise instead of a tone, and stops with its note', (program) => {
   const { ctx, noises } = createTestContext()
-  processEvent(ctx, programChange(Instrument.Seashore))
+  processEvent(ctx, programChange(program))
 
   processEvent(ctx, noteOn(60))
   expect(noises).toHaveLength(1)

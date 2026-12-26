@@ -1,13 +1,16 @@
+import { Spec } from 'parser'
 import { Instrument, PlaybackContext } from './models'
 import { startNoise } from './noise'
 import { releaseNote } from './releaseNote'
 
+/** Waves get louder and quieter over and over, like on a shore */
+type Movement = { type: 'steady' } | { type: 'waves'; perSecond: number }
+
 type NoiseEffectConfig = {
-  highCutHz: number
+  filter: { type: BiquadFilterType; hz: number }
   attackSeconds: number
   releaseSeconds: number
-  /** Gets louder and quieter over and over, like waves on a shore */
-  wavesPerSecond: number
+  movement: Movement
   volume: number
 }
 
@@ -29,16 +32,16 @@ const createWaves = (ctx: PlaybackContext, wavesPerSecond: number) => {
 
 /** Sounds the same whatever the pitch of the note */
 const createNoiseEffect = ({
-  highCutHz,
+  filter: { type, hz },
   attackSeconds,
   releaseSeconds,
-  wavesPerSecond,
+  movement,
   volume
 }: NoiseEffectConfig): Instrument => ({
   playNote(ctx, channel, { noteNumber, velocity }) {
-    const highCut = ctx.audioContext.createBiquadFilter()
-    highCut.type = 'lowpass'
-    highCut.frequency.setValueAtTime(highCutHz, ctx.scheduledTime)
+    const filter = ctx.audioContext.createBiquadFilter()
+    filter.type = type
+    filter.frequency.setValueAtTime(hz, ctx.scheduledTime)
 
     const baseGain = velocity * volume
     const gain = ctx.audioContext.createGain()
@@ -48,17 +51,24 @@ const createNoiseEffect = ({
       ctx.scheduledTime + attackSeconds
     )
 
-    const { waves, oscillator } = createWaves(ctx, wavesPerSecond)
     const releaseGain = ctx.audioContext.createGain()
     const noise = startNoise(ctx)
-    noise.connect(highCut)
-    highCut.connect(waves)
-    waves.connect(gain)
+    const sources: AudioScheduledSourceNode[] = [noise]
+    noise.connect(filter)
     gain.connect(releaseGain)
     releaseGain.connect(channel.panner)
 
+    if (movement.type === 'waves') {
+      const { waves, oscillator } = createWaves(ctx, movement.perSecond)
+      filter.connect(waves)
+      waves.connect(gain)
+      sources.push(oscillator)
+    } else {
+      filter.connect(gain)
+    }
+
     return {
-      sources: [noise, oscillator],
+      sources,
       pitched: [],
       gain,
       releaseGain,
@@ -73,10 +83,48 @@ const createNoiseEffect = ({
   }
 })
 
-export const seashore = createNoiseEffect({
-  highCutHz: 900,
-  attackSeconds: 0.5,
-  releaseSeconds: 1,
-  wavesPerSecond: 0.2,
-  volume: 1
-})
+const { ReverseCymbal, Seashore, Helicopter, Applause } =
+  Spec.GeneralMidiInstrument.Instrument
+
+export const noiseEffects = new Map<number, Instrument>([
+  [
+    ReverseCymbal,
+    createNoiseEffect({
+      filter: { type: 'highpass', hz: 5000 },
+      attackSeconds: 1,
+      releaseSeconds: 0.1,
+      movement: { type: 'steady' },
+      volume: 0.35
+    })
+  ],
+  [
+    Seashore,
+    createNoiseEffect({
+      filter: { type: 'lowpass', hz: 900 },
+      attackSeconds: 0.5,
+      releaseSeconds: 1,
+      movement: { type: 'waves', perSecond: 0.2 },
+      volume: 1
+    })
+  ],
+  [
+    Helicopter,
+    createNoiseEffect({
+      filter: { type: 'lowpass', hz: 300 },
+      attackSeconds: 0.3,
+      releaseSeconds: 0.5,
+      movement: { type: 'waves', perSecond: 11 },
+      volume: 2
+    })
+  ],
+  [
+    Applause,
+    createNoiseEffect({
+      filter: { type: 'bandpass', hz: 1800 },
+      attackSeconds: 0.02,
+      releaseSeconds: 0.3,
+      movement: { type: 'steady' },
+      volume: 0.5
+    })
+  ]
+])

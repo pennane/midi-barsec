@@ -128,6 +128,9 @@ packages/
 
 ## References
 
-- [Standard MIDI File Format](https://www.music.mcgill.ca/~ich/classes/mumt306/StandardMIDIfileformat.html)
-- [General MIDI Specification](https://www.midi.org/specifications-old/item/gm-level-1-sound-set)
+- [Standard MIDI Files](https://midi.org/standard-midi-files-specification)
+- [MIDI 1.0 Detailed Specification](https://midi.org/midi-1-0-detailed-specification)
+- [MIDI 1.0 Control Change Messages](https://midi.org/midi-1-0-control-change-messages)
+- [Recommended Practices (RP) and Additions (CA)](https://amei.or.jp/midistandardcommittee/RP&CAj.html) - page in Japanese, most PDFs in English. For example RP-015, Reset All Controllers
+- [General MIDI Level 1](https://midi.org/general-midi-level-1)
 - [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)

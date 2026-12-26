@@ -104,8 +104,6 @@ export const voiceMessageProcessors = {
     setPressure(ctx, channel, (event.data1 ?? 0) / 127)
   },
   programChange: (ctx, event) => {
-    if (ctx.strategies.instruments.type === 'disabled') return
-
     const channel = getOrCreateChannel(ctx, event.channel)
     channel.updateProgram(
       (event.data1 as Spec.GeneralMidiInstrument.Instrument) ?? 0

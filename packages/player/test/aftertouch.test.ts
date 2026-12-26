@@ -1,15 +1,19 @@
+import { Spec } from 'parser'
 import { expect, test } from 'vitest'
 import { processEvent } from '../src/eventProcessors'
 import {
   channelPressure,
   createTestContext,
   loudnessOf,
-  noteOn
+  noteOn,
+  programChange
 } from './helpers'
 
-test('aftertouch does not make disabled instruments audible', () => {
+const { ReverseCymbal } = Spec.GeneralMidiInstrument.Instrument
+
+test('aftertouch does not make silent instruments audible', () => {
   const { ctx, oscillators } = createTestContext()
-  ctx.strategies.instruments = { type: 'disabled' }
+  processEvent(ctx, programChange(ReverseCymbal))
 
   processEvent(ctx, noteOn(60))
   processEvent(ctx, channelPressure(127))

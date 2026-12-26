@@ -29,7 +29,7 @@ function createInitialState(): PlayerState {
 }
 
 const defaultStrategies: MidiPlayerStrategies = {
-  instruments: { type: 'instruments', style: 'chiptune' },
+  style: 'chiptune',
   percussion: { type: 'enabled' },
   controllers: { type: 'enabled' }
 }
@@ -175,9 +175,8 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     const curr = strategies
     this.strategies = { ...prev, ...curr }
 
-    if (!this.state.playbackContext) return
-
-    this.state.playbackContext.strategies = this.strategies
+    // Replaces the notes already queued, so the change is heard at once
+    if (this.state.isPlaying) this.seek(this.position().position)
   }
 
   currentStrategies() {

@@ -1,4 +1,4 @@
-import { DRUM_GROUPS, MidiPlayer, Output, UsedOutputs } from 'player'
+import { DRUM_GROUPS, MidiPlayer, Output, SoundName, UsedOutputs } from 'player'
 import { Area, layOutGrid } from './gridLayout'
 import { PALETTES } from './palettes'
 import { createPartButtons } from './partButtons'
@@ -231,12 +231,15 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
 
   const partButtons = createPartButtons(player)
   let shownOutputs: UsedOutputs | undefined
+  let shownPlayAs: SoundName | undefined
 
   const draw = () => {
     const used = player.usedOutputs()
-    if (used !== shownOutputs) {
-      partButtons.showOutputs(used)
+    const { playAs } = player.currentStrategies()
+    if (used !== shownOutputs || playAs !== shownPlayAs) {
+      partButtons.showOutputs(used, playAs)
       shownOutputs = used
+      shownPlayAs = playAs
     }
 
     const instruments = used.channels.map(({ channel }) => channelWaves[channel])

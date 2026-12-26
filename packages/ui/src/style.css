@@ -291,7 +291,6 @@ li:focus-within > .song-action {
   margin-left: -4px;
   color: var(--accent);
   font-weight: 550;
-  text-transform: lowercase;
   field-sizing: content;
 }
 

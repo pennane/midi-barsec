@@ -3,6 +3,7 @@ import { AmpConfig } from './amp'
 import { Subscriber } from './eventEmitter'
 import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './processors/percussion/drumGroups'
+import { SoundName } from './sounds'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {
@@ -28,11 +29,10 @@ export type MidiPlayerEventType = keyof MidiPlayerEventMap
 export type SoundStyle = 'chiptune' | 'rich'
 
 export type MidiPlayerStrategies = {
+  style: SoundStyle
+  /** Replaces every instrument of the song */
+  playAs?: SoundName
   percussion: { type: 'enabled' } | { type: 'disabled' }
-  instruments:
-    | { type: 'instruments'; style: SoundStyle }
-    | { type: 'fixed'; instrument: Instrument; name: string }
-    | { type: 'disabled' }
   controllers: { type: 'enabled' } | { type: 'disabled' }
 }
 

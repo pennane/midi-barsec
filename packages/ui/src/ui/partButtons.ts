@@ -1,4 +1,4 @@
-import { MidiPlayer, Output, UsedOutputs } from 'player'
+import { MidiPlayer, Output, SoundName, UsedOutputs } from 'player'
 import { layOutGrid } from './gridLayout'
 import { heardAfterClick } from './heardParts'
 import { channelName, DRUM_NAMES } from './partNames'
@@ -12,11 +12,14 @@ export const createPartButtons = (player: MidiPlayer) => {
   const element = document.createElement('div')
   element.id = 'parts'
 
-  const showOutputs = ({ channels, drums }: UsedOutputs) => {
+  const showOutputs = (
+    { channels, drums }: UsedOutputs,
+    playAs?: SoundName
+  ) => {
     const { outputs } = player
     const parts: Part[] = [
       ...channels.map((used) => ({
-        name: channelName(used),
+        name: playAs ?? channelName(used),
         output: outputs.channels[used.channel]
       })),
       ...drums.map((group) => ({

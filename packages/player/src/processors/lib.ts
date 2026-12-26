@@ -1,6 +1,7 @@
 import { Spec } from 'parser'
-import { instruments, instrumentsForProgramNumber, silent } from '../instruments'
+import { instruments, instrumentsForProgramNumber } from '../instruments'
 import { Channel, Instrument, PlaybackContext, SoundStyle } from '../models'
+import { SOUNDS } from '../sounds'
 
 const instrumentHandler = () => {
   const defaultInstrument = instruments.basic.default()
@@ -11,12 +12,8 @@ const instrumentHandler = () => {
 
   return {
     instrument: (ctx: PlaybackContext) => {
-      if (ctx.strategies.instruments.type === 'disabled') {
-        return silent
-      } else if (ctx.strategies.instruments.type === 'fixed') {
-        return ctx.strategies.instruments.instrument
-      }
-      return programInstruments[ctx.strategies.instruments.style]
+      const { style, playAs } = ctx.strategies
+      return (playAs ? SOUNDS[playAs] : programInstruments)[style]
     },
     updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => {
       programInstruments = instrumentsForProgramNumber(programNumber)

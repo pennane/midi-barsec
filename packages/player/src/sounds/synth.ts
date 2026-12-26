@@ -32,13 +32,28 @@ type Envelope = {
   release: number
 }
 
-/** Harmonics are multiples of the note's own pitch */
+/**
+ * Starts bright and gets duller, like a plucked string.
+ * Harmonics are multiples of the note's own pitch.
+ */
 type ClosingFilter = {
   type: 'closing'
   startHarmonic: number
   endHarmonic: number
   closeSeconds: number
   /** How bright the softest note is, compared to the hardest */
+  softestBrightness: number
+}
+
+/** Starts dull and gets brighter, like a brass player blowing into the note */
+type OpeningFilter = {
+  type: 'opening'
+  startHarmonic: number
+  endHarmonic: number
+  /** Keeps low notes from staying muffled */
+  lowestEndHz: number
+  openSeconds: number
+  /** How bright the softest note gets, compared to the hardest */
   softestBrightness: number
 }
 
@@ -73,6 +88,7 @@ export type SynthConfig = {
     | { type: 'open' }
     | SteadyFilter
     | ClosingFilter
+    | OpeningFilter
     | VowelFilter
     | BodyFilter
   output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
@@ -84,13 +100,12 @@ export type SynthConfig = {
 const highestFilterHz = ({ audioContext }: PlaybackContext): number =>
   audioContext.sampleRate / 4
 
-/** Starts bright and gets duller, like a plucked string */
-const createClosingFilter = (
+const createMovingFilter = (
   ctx: PlaybackContext,
   output: AudioNode,
   startHz: number,
   endHz: number,
-  closeSeconds: number
+  seconds: number
 ): BiquadFilterNode => {
   const filter = ctx.audioContext.createBiquadFilter()
   filter.type = 'lowpass'
@@ -99,8 +114,8 @@ const createClosingFilter = (
     ctx.scheduledTime
   )
   filter.frequency.exponentialRampToValueAtTime(
-    endHz,
-    ctx.scheduledTime + closeSeconds
+    Math.min(endHz, highestFilterHz(ctx)),
+    ctx.scheduledTime + seconds
   )
   filter.connect(output)
   return filter
@@ -172,7 +187,7 @@ const createBodyFilter = (
 
 /** Hard hits are brighter, not just louder */
 const brightnessOf = (
-  { softestBrightness }: ClosingFilter,
+  { softestBrightness }: ClosingFilter | OpeningFilter,
   velocity: number
 ): number => softestBrightness + (1 - softestBrightness) * velocity ** 2
 
@@ -194,11 +209,18 @@ const connectFilter = (
   }
 
   const brightHz = baseFrequency * brightnessOf(filter, velocity)
+
+  if (filter.type === 'opening') {
+    const startHz = baseFrequency * filter.startHarmonic
+    const endHz = Math.max(brightHz * filter.endHarmonic, filter.lowestEndHz)
+    return createMovingFilter(ctx, output, startHz, endHz, filter.openSeconds)
+  }
+
   const endHz = brightHz * filter.endHarmonic
   if (endHz >= highestFilterHz(ctx)) return output
 
   const startHz = brightHz * filter.startHarmonic
-  return createClosingFilter(ctx, output, startHz, endHz, filter.closeSeconds)
+  return createMovingFilter(ctx, output, startHz, endHz, filter.closeSeconds)
 }
 
 const createPeriodicWave = (

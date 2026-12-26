@@ -14,6 +14,9 @@ const {
   AltoSax,
   TenorSax,
   BaritoneSax,
+  BrassSection,
+  SynthBrass1,
+  SynthBrass2,
   DistortionGuitar,
   OverdrivenGuitar,
   StringEnsemble1,
@@ -39,6 +42,8 @@ const STRING_SECTIONS: number[] = [
 const VOICES: number[] = [ChoirAahs, VoiceOohs, SynthVoice]
 
 const SAXES: number[] = [SopranoSax, AltoSax, TenorSax, BaritoneSax]
+
+const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
 
 const acousticPiano = createSynth({
   wave: [
@@ -207,6 +212,52 @@ const sax = createSynth({
   gainMultiplier: 1
 })
 
+const trumpet = createSynth({
+  wave: 'sawtooth',
+  players: SOLO,
+  filter: {
+    type: 'opening',
+    startHarmonic: 1.5,
+    endHarmonic: 9,
+    lowestEndHz: 1200,
+    openSeconds: 0.06,
+    softestBrightness: 0.55
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.015,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.12
+  },
+  gainMultiplier: 1.57
+})
+
+const brassSection = createSynth({
+  wave: 'sawtooth',
+  players: [
+    { cents: -7, delaySeconds: 0 },
+    { cents: 0, delaySeconds: 0.003 },
+    { cents: 7, delaySeconds: 0.007 }
+  ],
+  filter: {
+    type: 'opening',
+    startHarmonic: 1.2,
+    endHarmonic: 7,
+    lowestEndHz: 1200,
+    openSeconds: 0.09,
+    softestBrightness: 0.55
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.025,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.18
+  },
+  gainMultiplier: 0.93
+})
+
 export const richInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument | undefined => {
@@ -214,6 +265,8 @@ export const richInstrumentForProgramNumber = (
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax
   if (STRING_SECTIONS.includes(programNumber)) return stringSection
+  if (BRASS_SECTIONS.includes(programNumber)) return brassSection
+  if (Spec.GeneralMidiInstrument.isBrass(programNumber)) return trumpet
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar
   if (Spec.GeneralMidiInstrument.isGuitar(programNumber)) return guitar

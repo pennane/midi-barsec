@@ -22,6 +22,7 @@ export const SOUNDS = {
   'string ensemble': instrumentsForProgramNumber(program.StringEnsemble1),
   choir: instrumentsForProgramNumber(program.ChoirAahs),
   trumpet: instrumentsForProgramNumber(program.Trumpet),
+  'brass section': instrumentsForProgramNumber(program.BrassSection),
   saxophone: instrumentsForProgramNumber(program.AltoSax),
   clarinet: instrumentsForProgramNumber(program.Clarinet),
   flute: instrumentsForProgramNumber(program.Flute),

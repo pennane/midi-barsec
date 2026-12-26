@@ -334,7 +334,8 @@ export const Percussion = {
   MuteCuica: 78,
   OpenCuica: 79,
   MuteTriangle: 80,
-  OpenTriangle: 81
+  OpenTriangle: 81,
+  Shaker: 82 // from General MIDI 2
 } as const
 
 const PercussionLookup = invert(Percussion)

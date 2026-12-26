@@ -149,6 +149,7 @@ export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   [drum.Tambourine]: rattle(8000, 0.2),
   [drum.Cabasa]: rattle(6500, 0.09),
   [drum.Maracas]: rattle(7500, 0.06),
+  [drum.Shaker]: rattle(5500, 0.08),
   [drum.Vibraslap]: rattle(3000, 0.6),
   [drum.ShortGuiro]: rattle(3500, 0.1),
   [drum.LongGuiro]: rattle(3500, 0.35),

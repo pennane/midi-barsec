@@ -55,6 +55,7 @@ const createFakeAudio = () => {
   const audioContext = {
     currentTime: 0,
     state: 'running',
+    audioWorklet: { addModule: async () => {} },
     createGain: createFakeNode,
     createStereoPanner: createFakeNode,
     createBiquadFilter: createFakeNode,
@@ -93,14 +94,18 @@ type SongEvent = [millisecondsAfterPrevious: number, event: Spec.MidiTrackEvent]
 export const createTestPlayer = async (...song: SongEvent[]) => {
   const { audioContext, oscillators, gainNode } = createFakeAudio()
 
-  let runFrame = () => {}
-  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
-    runFrame = callback
-    return 1
-  })
-  vi.stubGlobal('cancelAnimationFrame', () => {
-    runFrame = () => {}
-  })
+  let tick = () => {}
+  vi.stubGlobal(
+    'AudioWorkletNode',
+    class {
+      port = {
+        set onmessage(onTick: () => void) {
+          tick = onTick
+        }
+      }
+      connect() {}
+    }
+  )
 
   const division = 500 // makes one tick a millisecond at the default tempo
   function* reader() {
@@ -119,7 +124,7 @@ export const createTestPlayer = async (...song: SongEvent[]) => {
 
   const advanceTo = (seconds: number) => {
     audioContext.currentTime = seconds
-    runFrame()
+    tick()
   }
 
   return { player, oscillators, advanceTo }

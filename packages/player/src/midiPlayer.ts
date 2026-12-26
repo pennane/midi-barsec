@@ -1,4 +1,5 @@
 import { MidiParser } from 'parser'
+import { startClock } from './clock'
 import { SCHEDULE_AHEAD_TIME } from './constants'
 import { processEvent } from './eventProcessors'
 
@@ -35,8 +36,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private state: PlayerState
   private readonly audioContext: AudioContext
   private readonly gainNode: GainNode
-  private schedulingId?: number
-  private progressInterval?: number
+  private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
   constructor(
@@ -51,8 +51,14 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.strategies = strategies
   }
 
-  private scheduleEvents = () => {
-    if (!this.state.isPlaying || !this.state.playbackContext) return
+  private tick = () => {
+    if (!this.state.isPlaying) return
+    this.scheduleEvents()
+    this.emitProgress()
+  }
+
+  private scheduleEvents() {
+    if (!this.state.playbackContext) return
 
     const maxTime = this.audioContext.currentTime + SCHEDULE_AHEAD_TIME
     const context = this.state.playbackContext
@@ -68,15 +74,6 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
       const { event, deltaTime } = next.value
       context.scheduledTime += deltaTime * context.tickDuration
       processEvent(context, event)
-    }
-
-    this.schedulingId = requestAnimationFrame(this.scheduleEvents)
-  }
-
-  private stopScheduling() {
-    if (this.schedulingId) {
-      cancelAnimationFrame(this.schedulingId)
-      this.schedulingId = undefined
     }
   }
 
@@ -103,14 +100,11 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
       this.strategies,
       this.emit.bind(this)
     )
-    this.schedulingId = requestAnimationFrame(this.scheduleEvents)
-    this.progressInterval = setInterval(() => this.emitProgress(), 100)
+    this.scheduleEvents()
   }
 
   private stop(position: number) {
     this.stopAllNotes()
-    this.stopScheduling()
-    clearInterval(this.progressInterval)
     if (this.state.playbackContext) this.state.playbackContext.stopped = true
     this.state = stopPlayback(this.state, position)
   }
@@ -148,6 +142,14 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
         console.error('Failed to resume AudioContext:', error)
         return
       }
+    }
+
+    try {
+      this.clock ??= startClock(this.audioContext, this.tick)
+      await this.clock
+    } catch (error) {
+      console.error('Failed to start the clock, it needs https:', error)
+      return
     }
 
     if (this.state.isPlaying) return

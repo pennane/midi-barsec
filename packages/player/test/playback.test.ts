@@ -66,7 +66,7 @@ test('after seeking, notes come at the right time with earlier settings applied'
   player.seek(0.75) // 7.5 seconds
   advanceTo(0)
 
-  const [firstNoteAfterSeek] = oscillators
+  const [, firstNoteAfterSeek] = oscillators
   expect(firstNoteAfterSeek.startedAt).toBeCloseTo(0.5)
   expect(loudnessOf(firstNoteAfterSeek)).toBeCloseTo(half)
 })

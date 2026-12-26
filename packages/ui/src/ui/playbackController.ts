@@ -17,14 +17,4 @@ export function initPlaybackController(player: MidiPlayer): void {
     event.preventDefault()
     await toggle(player)
   })
-  let pausedByVisibilityChange = false
-  document.addEventListener('visibilitychange', async () => {
-    if (document.hidden && player.isPlaying()) {
-      player.pause()
-      pausedByVisibilityChange = true
-    } else if (!document.hidden && pausedByVisibilityChange) {
-      pausedByVisibilityChange = false
-      void player.play()
-    }
-  })
 }

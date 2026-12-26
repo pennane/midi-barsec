@@ -29,6 +29,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   height: 100svh;
   overflow: hidden;
@@ -398,7 +402,7 @@ canvas {
   cursor: pointer;
 }
 
-canvas.grid {
+canvas.large {
   width: min(
     100vw - 2 * var(--display-padding),
     (

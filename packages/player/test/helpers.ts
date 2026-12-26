@@ -259,3 +259,14 @@ export const setTempo = (bpm: number): Spec.MetaEvent => {
     data
   }
 }
+
+export const timeSignature = (
+  beatsPerBar: number,
+  beatsPerWholeNote: number
+): Spec.MetaEvent => ({
+  type: Spec.EventType.Meta,
+  metaType: Spec.MetaEventType.TimeSignature,
+  data: new DataView(
+    Uint8Array.of(beatsPerBar, Math.log2(beatsPerWholeNote), 24, 8).buffer
+  )
+})

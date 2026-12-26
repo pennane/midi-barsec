@@ -1,4 +1,4 @@
-import { DRUM_GROUPS, MidiPlayer, Output, UsedOutputs } from 'player'
+import { DRUM_GROUPS, MidiPlayer, Output, Part, UsedOutputs } from 'player'
 import { Playlist } from '../playlist'
 import { Area, layOutGrid } from './gridLayout'
 import { PALETTES } from './palettes'
@@ -12,7 +12,9 @@ import {
   smoothed,
   visibleLength
 } from './steadyWave'
+import { createDropdown } from './strategyControl/lib'
 import { currentTheme } from './theme'
+import { createScrollingNotes, PartLook } from './views/scrollingNotes'
 
 const SAMPLE_COUNT = 4096
 const MAX_DRAWN_SAMPLE_COUNT = 1024
@@ -24,6 +26,7 @@ const FADE_PER_FRAME = 0.3
 const FRAME_SECONDS = 1 / 60
 const GRID_GAP = 16
 const MAX_GRID_CYCLES = 10
+const NOTES_ASPECT_RATIO = 1.8
 
 type WaveStyle = {
   lineWidth: number
@@ -205,8 +208,14 @@ export const initVisualizer = (
   const view = createSavedChoice(
     'visualizer-view',
     'View',
-    { combined: 'combined', overlay: 'overlay', grid: 'grid' },
-    'combined'
+    {
+      combined: 'combined',
+      overlay: 'overlay',
+      grid: 'grid',
+      notes: 'notes'
+    },
+    'combined',
+    createDropdown
   )
   const palette = createSavedChoice(
     'visualizer-palette',
@@ -234,6 +243,7 @@ export const initVisualizer = (
       isHeard: player.isHeard(wave.output)
     }))
 
+  const scrollingNotes = createScrollingNotes()
   const partButtons = createPartButtons(player, playlist)
   let shownOutputs: UsedOutputs | undefined
   let shownStrategies = player.currentStrategies()
@@ -254,6 +264,7 @@ export const initVisualizer = (
     const drums = used.drums.map((group) => drumWaves.get(group)!)
     const isSteady = motion.current() === 'steady'
     const isGrid = view.current() === 'grid'
+    const isNotes = view.current() === 'notes'
     for (const wave of instruments) {
       updateWave(wave, isSteady, isGrid ? MAX_GRID_CYCLES : Infinity)
     }
@@ -263,9 +274,10 @@ export const initVisualizer = (
     const paintedInstruments = paint(instruments, colors.instruments)
     const paintedDrums = paint(drums, [colors.drums])
 
-    canvas.classList.toggle('grid', isGrid)
+    canvas.classList.toggle('large', isGrid || isNotes)
     partButtons.element.hidden = !isGrid
     gridSettings.hidden = !isGrid
+    motion.control.hidden = isNotes
     partButtons.element.classList.toggle(
       'names-on-hover',
       names.current() === 'hover'
@@ -281,6 +293,22 @@ export const initVisualizer = (
         break
       case 'grid':
         drawGrid(paintedInstruments, paintedDrums)
+        break
+      case 'notes': {
+        const looks = new Map<Part, PartLook>([
+          ...used.channels.map(
+            ({ channel }, i) => [channel, paintedInstruments[i]] as const
+          ),
+          ...used.drums.map((group, i) => [group, paintedDrums[i]] as const)
+        ])
+        const song = {
+          notes: player.notes(),
+          beats: player.beats(),
+          seconds: player.position().currentTime
+        }
+        const area = clearCanvas(NOTES_ASPECT_RATIO)
+        scrollingNotes.draw(ctx, area, song, looks, colors.drums)
+      }
     }
     requestAnimationFrame(draw)
   }

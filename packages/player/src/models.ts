@@ -3,6 +3,8 @@ import { AmpConfig } from './sounds/amp'
 import { Subscriber } from './eventEmitter'
 import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './drums/drumGroups'
+import { Beat } from './songBeats'
+import { SongNote } from './songNotes'
 import { ChannelSounds, SoundChoice } from './sounds/sounds'
 
 export type MidiPlayerEventMap = {
@@ -50,6 +52,8 @@ export type MidiPlayer = {
   outputs: Outputs
   /** The ones the loaded song plays something on */
   usedOutputs(): UsedOutputs
+  notes(): readonly SongNote[]
+  beats(): readonly Beat[]
   isHeard(output: Output): boolean
   /** Lasts until another song is loaded */
   setHeard(output: Output, isHeard: boolean): void
@@ -134,6 +138,8 @@ export type PlaybackContext = {
 export type PlayerState = {
   midi: MidiParser
   usedOutputs: UsedOutputs
+  notes: readonly SongNote[]
+  beats: readonly Beat[]
   isKaraoke: boolean
   playbackContext: PlaybackContext | null
   isPlaying: boolean

@@ -24,6 +24,8 @@ function createInitialState(): PlayerState {
   return {
     midi: null as unknown as MidiParser,
     usedOutputs: { channels: [], drums: [] },
+    notes: [],
+    beats: [],
     isKaraoke: false,
     playbackContext: null,
     isPlaying: false,
@@ -198,6 +200,14 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   usedOutputs() {
     return this.state.usedOutputs
+  }
+
+  notes() {
+    return this.state.notes
+  }
+
+  beats() {
+    return this.state.beats
   }
 
   isHeard(output: Output) {

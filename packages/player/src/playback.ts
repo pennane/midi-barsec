@@ -10,6 +10,8 @@ import {
   PlayerState
 } from './models'
 import { findUsedOutputs, Outputs, resetReverbSends } from './outputs'
+import { findBeats } from './songBeats'
+import { findNotes } from './songNotes'
 import {
   isEffectiveNoteOff,
   isEffectiveNoteOn,
@@ -110,6 +112,8 @@ export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
     ...state,
     midi: midi,
     usedOutputs: findUsedOutputs(midi),
+    notes: findNotes(midi),
+    beats: findBeats(midi),
     isKaraoke: hasKaraokeText(midi),
     playbackContext: null,
     pausedPosition: 0,

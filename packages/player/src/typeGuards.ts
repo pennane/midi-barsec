@@ -108,3 +108,11 @@ export function isTempoEvent(
 ): event is Spec.MetaEvent {
   return isMetaEvent(event) && event.metaType === Spec.MetaEventType.SetTempo
 }
+
+export function isTimeSignatureEvent(
+  event: Spec.MidiTrackEvent
+): event is Spec.MetaEvent {
+  return (
+    isMetaEvent(event) && event.metaType === Spec.MetaEventType.TimeSignature
+  )
+}

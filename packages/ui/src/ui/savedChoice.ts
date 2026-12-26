@@ -27,7 +27,8 @@ export const createSavedChoice = <Value extends string>(
   id: string,
   label: string,
   textByValue: Record<Value, string>,
-  defaultValue: NoInfer<Value>
+  defaultValue: NoInfer<Value>,
+  createControl: CreateControl = createButtonGroup
 ) => {
   const isValue = (value: string): value is Value => value in textByValue
   let current: Value = defaultValue
@@ -36,7 +37,7 @@ export const createSavedChoice = <Value extends string>(
     createOption(value, text)
   )
   const control = createSavedControl(
-    createButtonGroup,
+    createControl,
     id,
     { label, options },
     defaultValue,

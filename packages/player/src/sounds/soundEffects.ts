@@ -7,7 +7,7 @@ import { releaseNote } from './releaseNote'
 type Movement = { type: 'steady' } | { type: 'waves'; perSecond: number }
 
 type NoiseEffectConfig = {
-  filter: { type: BiquadFilterType; hz: number }
+  filter: { type: BiquadFilterType; hz: number; sharpness: number }
   attackSeconds: number
   releaseSeconds: number
   movement: Movement
@@ -32,7 +32,7 @@ const createWaves = (ctx: PlaybackContext, wavesPerSecond: number) => {
 
 /** Sounds the same whatever the pitch of the note */
 const createNoiseEffect = ({
-  filter: { type, hz },
+  filter: { type, hz, sharpness },
   attackSeconds,
   releaseSeconds,
   movement,
@@ -42,6 +42,7 @@ const createNoiseEffect = ({
     const filter = ctx.audioContext.createBiquadFilter()
     filter.type = type
     filter.frequency.setValueAtTime(hz, ctx.scheduledTime)
+    filter.Q.setValueAtTime(sharpness, ctx.scheduledTime)
 
     const baseGain = velocity * volume
     const gain = ctx.audioContext.createGain()
@@ -83,14 +84,14 @@ const createNoiseEffect = ({
   }
 })
 
-const { ReverseCymbal, Seashore, Helicopter, Applause } =
+const { ReverseCymbal, GuitarFretNoise, Seashore, Helicopter, Applause } =
   Spec.GeneralMidiInstrument.Instrument
 
 export const noiseEffects = new Map<number, Instrument>([
   [
     ReverseCymbal,
     createNoiseEffect({
-      filter: { type: 'highpass', hz: 5000 },
+      filter: { type: 'highpass', hz: 5000, sharpness: 1 },
       attackSeconds: 1,
       releaseSeconds: 0.1,
       movement: { type: 'steady' },
@@ -98,9 +99,19 @@ export const noiseEffects = new Map<number, Instrument>([
     })
   ],
   [
+    GuitarFretNoise,
+    createNoiseEffect({
+      filter: { type: 'bandpass', hz: 2600, sharpness: 4 },
+      attackSeconds: 0.008,
+      releaseSeconds: 0.08,
+      movement: { type: 'steady' },
+      volume: 1.8
+    })
+  ],
+  [
     Seashore,
     createNoiseEffect({
-      filter: { type: 'lowpass', hz: 900 },
+      filter: { type: 'lowpass', hz: 900, sharpness: 1 },
       attackSeconds: 0.5,
       releaseSeconds: 1,
       movement: { type: 'waves', perSecond: 0.2 },
@@ -110,7 +121,7 @@ export const noiseEffects = new Map<number, Instrument>([
   [
     Helicopter,
     createNoiseEffect({
-      filter: { type: 'lowpass', hz: 300 },
+      filter: { type: 'lowpass', hz: 300, sharpness: 1 },
       attackSeconds: 0.3,
       releaseSeconds: 0.5,
       movement: { type: 'waves', perSecond: 11 },
@@ -120,7 +131,7 @@ export const noiseEffects = new Map<number, Instrument>([
   [
     Applause,
     createNoiseEffect({
-      filter: { type: 'bandpass', hz: 1800 },
+      filter: { type: 'bandpass', hz: 1800, sharpness: 1 },
       attackSeconds: 0.02,
       releaseSeconds: 0.3,
       movement: { type: 'steady' },

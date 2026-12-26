@@ -18,3 +18,15 @@ test('reset all controllers releases notes held only by the pedal', () => {
   processEvent(ctx, controlChange(ResetAllControllers, 0))
   expect(oscillators[0].stopped).toBe(true)
 })
+
+test('lifting the pedal does not cut a note whose key is still down', () => {
+  const { ctx, oscillators } = createTestContext()
+
+  processEvent(ctx, controlChange(SustainPedal, 127))
+  processEvent(ctx, noteOn(A4))
+  processEvent(ctx, controlChange(SustainPedal, 0))
+  expect(oscillators[0].stopped).toBe(false)
+
+  processEvent(ctx, noteOff(A4))
+  expect(oscillators[0].stopped).toBe(true)
+})

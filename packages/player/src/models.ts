@@ -42,7 +42,8 @@ export type Note = {
   noteNumber: number
   baseGain: number
   baseFrequency: number
-  sustained: boolean
+  /** Only the sustain pedal keeps the note sounding */
+  keyReleased: boolean
 }
 
 export type PercussionNote = {
@@ -73,7 +74,7 @@ export type Channel = {
   instrument: (ctx: PlaybackContext) => Instrument
   updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => void
   notes: Map<number, Note>
-  sustain: boolean
+  pedalDown: boolean
   /** 0.0–1.0 */
   volume: number
   /** -8192–8191, center 0 */

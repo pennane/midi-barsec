@@ -37,7 +37,7 @@ export function getOrCreateChannel(
     panner,
     ...instrumentHandler(),
     notes: new Map(),
-    sustain: false,
+    pedalDown: false,
     pitchBend: 0,
     modulation: 0,
     expression: 1,

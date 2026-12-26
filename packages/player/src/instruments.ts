@@ -69,7 +69,7 @@ const createGenericInstrument = (config: InstrumentConfig): Instrument => {
         baseFrequency,
         noteNumber,
         baseGain: velocity,
-        sustained: channel.sustain
+        keyReleased: false
       }
       return note
     },

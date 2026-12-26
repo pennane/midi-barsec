@@ -22,10 +22,10 @@ const setPitchBend = (
 }
 
 const liftSustainPedal = (ctx: PlaybackContext, channel: Channel) => {
-  channel.sustain = false
+  channel.pedalDown = false
 
   for (const note of channel.notes.values()) {
-    if (note.sustained) {
+    if (note.keyReleased) {
       channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
     }
   }
@@ -41,7 +41,7 @@ export const voiceMessageProcessors = {
     if (existingNote) {
       try {
         channel.instrument(ctx).stopNote(ctx, channel, existingNote, {
-          reapplied: existingNote.sustained
+          reapplied: existingNote.keyReleased
         })
       } catch {}
       channel.notes.delete(noteNumber)
@@ -60,8 +60,8 @@ export const voiceMessageProcessors = {
     const note = channel.notes.get(noteNumber)
     if (!note) return
 
-    if (channel.sustain) {
-      note.sustained = true
+    if (channel.pedalDown) {
+      note.keyReleased = true
     } else {
       channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
       channel.notes.delete(noteNumber)
@@ -119,7 +119,7 @@ export const controllerProcessors = {
     const channel = getOrCreateChannel(ctx, event.channel)
 
     if (isDown) {
-      channel.sustain = true
+      channel.pedalDown = true
     } else {
       liftSustainPedal(ctx, channel)
     }

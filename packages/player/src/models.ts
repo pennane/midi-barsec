@@ -39,6 +39,9 @@ export type MidiPlayer = {
   load: (midi: MidiParser) => Promise<MidiPlayer>
   updateStrategies: (strategies: Partial<MidiPlayerStrategies>) => void
   currentStrategies(): MidiPlayerStrategies
+  /** One for each MIDI channel, the same for every song */
+  channelOutputs: readonly GainNode[]
+  channelsWithNotes(): readonly number[]
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {
@@ -88,7 +91,7 @@ export type Channel = {
 export type PlaybackContext = {
   strategies: MidiPlayerStrategies
   audioContext: AudioContext
-  gainNode: GainNode
+  channelOutputs: readonly GainNode[]
   vibrato: OscillatorNode
   channels: Map<number, Channel>
   eventIterator: Iterator<Spec.MTrkEvent, void, void>
@@ -106,6 +109,7 @@ export type PlaybackContext = {
 
 export type PlayerState = {
   midi: MidiParser
+  channelsWithNotes: readonly number[]
   playbackContext: PlaybackContext | null
   isPlaying: boolean
   pausedPosition: number

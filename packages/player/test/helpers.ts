@@ -103,7 +103,7 @@ export const createTestContext = () => {
       controllers: { type: 'enabled' }
     },
     audioContext,
-    gainNode,
+    channelOutputs: Array.from({ length: 16 }, () => gainNode),
     vibrato: createFakeNode(),
     channels: new Map(),
     scheduledTime: 0

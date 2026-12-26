@@ -1,6 +1,6 @@
 export * as Util from './lib'
 export { createMidiParser } from './midiParser'
-export { readSongDetails } from './songDetails'
+export { channelsWithNotes, readSongDetails } from './songDetails'
 export type { SongDetails } from './songDetails'
 export * as Spec from './spec'
 export type { MidiParser, MidiReader } from './spec'

@@ -57,6 +57,22 @@ test('one part ending does not stop notes in the others', async () => {
   expect(oscillators[0].stopped).toBe(false)
 })
 
+test('a channel keeps its output when playback restarts', async () => {
+  const { player, oscillators } = await createTestPlayer(
+    [0, noteOn(A4, 0)],
+    [0, noteOn(A4, 1)],
+    [500, endOfTrack()]
+  )
+  player.channelOutputs[0].gain.value = 0
+
+  await player.play()
+  player.seek(0)
+
+  const [muted, audible] = oscillators.slice(-2).map(loudnessOf)
+  expect(muted).toBe(0)
+  expect(audible).toBeGreaterThan(0)
+})
+
 test('after seeking, notes come at the right time with earlier settings applied', async () => {
   const { player, oscillators, advanceTo } = await createTestPlayer(
     [0, controlChange(ChannelVolumeMSB, 64)],

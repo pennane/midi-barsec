@@ -1,6 +1,6 @@
 import { MidiParser } from 'parser'
 import { startClock } from './clock'
-import { SCHEDULE_AHEAD_TIME } from './constants'
+import { CHANNEL_COUNT, SCHEDULE_AHEAD_TIME } from './constants'
 import { processEvent } from './eventProcessors'
 
 import { Emitter } from './eventEmitter'
@@ -20,6 +20,7 @@ import {
 function createInitialState(): PlayerState {
   return {
     midi: null as unknown as MidiParser,
+    channelsWithNotes: [],
     playbackContext: null,
     isPlaying: false,
     pausedPosition: 0
@@ -35,7 +36,7 @@ const defaultStrategies: MidiPlayerStrategies = {
 class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private state: PlayerState
   private readonly audioContext: AudioContext
-  private readonly gainNode: GainNode
+  readonly channelOutputs: readonly GainNode[]
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
@@ -46,7 +47,11 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   ) {
     super()
     this.audioContext = audioContext
-    this.gainNode = gainNode
+    this.channelOutputs = Array.from({ length: CHANNEL_COUNT }, () => {
+      const output = audioContext.createGain()
+      output.connect(gainNode)
+      return output
+    })
     this.state = createInitialState()
     this.strategies = strategies
   }
@@ -98,7 +103,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.state = startPlayback(
       this.state,
       this.audioContext,
-      this.gainNode,
+      this.channelOutputs,
       this.strategies,
       this.emit.bind(this)
     )
@@ -176,6 +181,10 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   currentStrategies() {
     return this.strategies
+  }
+
+  channelsWithNotes() {
+    return this.state.channelsWithNotes
   }
 
   position() {

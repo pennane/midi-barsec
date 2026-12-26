@@ -9,14 +9,11 @@ export type SongDetails = {
   initialBpm: number
 }
 
-export function readSongDetails(midi: MidiParser): SongDetails {
+export function channelsWithNotes(midi: MidiParser): number[] {
   const channels = new Set<number>()
-  let initialTempo: number | undefined
 
   for (const { event } of midi.reader()) {
-    if (isTempoEvent(event)) {
-      initialTempo ??= readUint24BE(event.data, 0)
-    } else if (
+    if (
       event.type === EventType.Midi &&
       event.messageType === MidiChannelVoiceMessageType.NoteOn
     ) {
@@ -24,11 +21,20 @@ export function readSongDetails(midi: MidiParser): SongDetails {
     }
   }
 
+  return [...channels].sort((a, b) => a - b)
+}
+
+function initialTempo(midi: MidiParser): number {
+  for (const { event } of midi.reader()) {
+    if (isTempoEvent(event)) return readUint24BE(event.data, 0)
+  }
+  return DEFAULT_TEMPO
+}
+
+export function readSongDetails(midi: MidiParser): SongDetails {
   return {
     durationSeconds: midi.duration(),
-    channelCount: channels.size,
-    initialBpm: Math.round(
-      MICROSECONDS_IN_MINUTE / (initialTempo ?? DEFAULT_TEMPO)
-    )
+    channelCount: channelsWithNotes(midi).length,
+    initialBpm: Math.round(MICROSECONDS_IN_MINUTE / initialTempo(midi))
   }
 }

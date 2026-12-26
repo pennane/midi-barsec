@@ -17,7 +17,7 @@ const {
 
 const DRUM_CHANNEL = 9
 const BASS_DRUM = 36
-const half = 64 / 127
+const HALF_VOLUME_GAIN = (64 / 127) ** 2
 const HARD_LEFT = 0
 
 test('volume and expression combine instead of overwriting each other', () => {
@@ -26,11 +26,11 @@ test('volume and expression combine instead of overwriting each other', () => {
 
   processEvent(ctx, controlChange(ChannelVolumeMSB, 64))
   processEvent(ctx, controlChange(ExpressionControllerMSB, 127))
-  expect(loudness()).toBeCloseTo(half)
+  expect(loudness()).toBeCloseTo(HALF_VOLUME_GAIN)
 
   processEvent(ctx, controlChange(ExpressionControllerMSB, 64))
   processEvent(ctx, controlChange(ChannelVolumeMSB, 127))
-  expect(loudness()).toBeCloseTo(half)
+  expect(loudness()).toBeCloseTo(HALF_VOLUME_GAIN)
 })
 
 test('reset all controllers resets expression but keeps volume and pan', () => {
@@ -42,7 +42,7 @@ test('reset all controllers resets expression but keeps volume and pan', () => {
   processEvent(ctx, controlChange(ResetAllControllers, 0))
 
   const channel = ctx.channels.get(0)!
-  expect(channel.gain.gain.value).toBeCloseTo(half)
+  expect(channel.gain.gain.value).toBeCloseTo(HALF_VOLUME_GAIN)
   expect(channel.panner.pan.value).toBe(-1)
 })
 

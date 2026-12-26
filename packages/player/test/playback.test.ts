@@ -20,7 +20,7 @@ const DRUM_CHANNEL = 9
 const BASS_DRUM = 36
 const HI_HAT = 42
 const LOW_TOM = 45
-const half = 64 / 127
+const HALF_VOLUME_GAIN = (64 / 127) ** 2
 
 test('a finished song stops, and plays again from the start', async () => {
   const { player, oscillators, advanceTo } = await createTestPlayer(
@@ -106,7 +106,7 @@ test('after seeking, notes come at the right time with earlier settings applied'
 
   const [, firstNoteAfterSeek] = oscillators
   expect(firstNoteAfterSeek.startedAt).toBeCloseTo(0.5)
-  expect(loudnessOf(firstNoteAfterSeek)).toBeCloseTo(half)
+  expect(loudnessOf(firstNoteAfterSeek)).toBeCloseTo(HALF_VOLUME_GAIN)
 })
 
 test('resuming plays the notes that were queued when paused', async () => {

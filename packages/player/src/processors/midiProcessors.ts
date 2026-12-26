@@ -24,6 +24,14 @@ const setPitchBend = (
   }
 }
 
+/** Squared, as half the wave still sounds much louder than half as loud */
+const updateLoudness = (ctx: PlaybackContext, channel: Channel) => {
+  channel.gain.gain.setValueAtTime(
+    (channel.volume * channel.expression) ** 2,
+    ctx.scheduledTime
+  )
+}
+
 const setPressure = (
   ctx: PlaybackContext,
   channel: Channel,
@@ -126,10 +134,7 @@ export const controllerProcessors = {
     const channel = getOrCreateChannel(ctx, event.channel)
     channel.volume = event.data2 / 127
 
-    channel.gain.gain.setValueAtTime(
-      channel.volume * channel.expression,
-      ctx.scheduledTime
-    )
+    updateLoudness(ctx, channel)
   },
   [Spec.MidiControllerChange.PanMSB]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -158,10 +163,7 @@ export const controllerProcessors = {
     channel.vibratoCents.gain.setValueAtTime(0, ctx.scheduledTime)
     if (channel.pressure > 0) setPressure(ctx, channel, 0)
     channel.expression = 1
-    channel.gain.gain.setValueAtTime(
-      channel.volume * channel.expression,
-      ctx.scheduledTime
-    )
+    updateLoudness(ctx, channel)
   },
   [Spec.MidiControllerChange.AllNotesOff]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -174,10 +176,7 @@ export const controllerProcessors = {
     const channel = getOrCreateChannel(ctx, event.channel)
     channel.expression = value / 127
 
-    channel.gain.gain.setValueAtTime(
-      channel.volume * channel.expression,
-      ctx.scheduledTime
-    )
+    updateLoudness(ctx, channel)
   }
 } as {
   [key in Spec.MidiControllerChange]?: EventProcessor<Spec.MidiChannelControllerChangeMessage>

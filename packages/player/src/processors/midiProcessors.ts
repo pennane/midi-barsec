@@ -1,6 +1,6 @@
 import { Spec, Util } from 'parser'
 
-import { Channel, EventProcessor, PlaybackContext } from '../models'
+import { Channel, EventProcessor, Note, PlaybackContext } from '../models'
 import { getOrCreateChannel } from './lib'
 
 /** Bends the notes already sounding, and any played after */
@@ -18,6 +18,15 @@ const setPitchBend = (
       note.baseFrequency * bendMultiplier,
       ctx.scheduledTime
     )
+  }
+}
+
+const releaseKey = (ctx: PlaybackContext, channel: Channel, note: Note) => {
+  if (channel.pedalDown) {
+    note.keyReleased = true
+  } else {
+    channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
+    channel.notes.delete(note.noteNumber)
   }
 }
 
@@ -60,12 +69,7 @@ export const voiceMessageProcessors = {
     const note = channel.notes.get(noteNumber)
     if (!note) return
 
-    if (channel.pedalDown) {
-      note.keyReleased = true
-    } else {
-      channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
-      channel.notes.delete(noteNumber)
-    }
+    releaseKey(ctx, channel, note)
   },
   pitchBend: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -139,7 +143,7 @@ export const controllerProcessors = {
   [Spec.MidiControllerChange.AllNotesOff]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
     for (const note of channel.notes.values()) {
-      channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
+      releaseKey(ctx, channel, note)
     }
   },
   [Spec.MidiControllerChange.ExpressionControllerMSB]: (ctx, event) => {

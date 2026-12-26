@@ -6,7 +6,10 @@ export const styleStrategy: UiStrategyControlDefinition = {
   createControl: createButtonGroup,
   config: {
     label: 'Style',
-    options: [createOption('chiptune', 'chiptune'), createOption('rich', 'rich')]
+    options: [
+      createOption('chiptune', 'chiptune'),
+      createOption('rich', 'richer')
+    ]
   },
   handler: (player, value) =>
     player.updateStrategies({ style: value as SoundStyle }),

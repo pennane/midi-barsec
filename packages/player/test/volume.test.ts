@@ -8,12 +8,17 @@ import {
   noteOn
 } from './helpers'
 
-const { ChannelVolumeMSB, ExpressionControllerMSB, ResetAllControllers } =
-  Spec.MidiControllerChange
+const {
+  ChannelVolumeMSB,
+  ExpressionControllerMSB,
+  PanMSB,
+  ResetAllControllers
+} = Spec.MidiControllerChange
 
 const DRUM_CHANNEL = 9
 const BASS_DRUM = 36
 const half = 64 / 127
+const HARD_LEFT = 0
 
 test('volume and expression combine instead of overwriting each other', () => {
   const { ctx } = createTestContext()
@@ -28,14 +33,17 @@ test('volume and expression combine instead of overwriting each other', () => {
   expect(loudness()).toBeCloseTo(half)
 })
 
-test('reset all controllers resets expression but keeps the volume', () => {
+test('reset all controllers resets expression but keeps volume and pan', () => {
   const { ctx } = createTestContext()
 
   processEvent(ctx, controlChange(ChannelVolumeMSB, 64))
+  processEvent(ctx, controlChange(PanMSB, HARD_LEFT))
   processEvent(ctx, controlChange(ExpressionControllerMSB, 32))
   processEvent(ctx, controlChange(ResetAllControllers, 0))
 
-  expect(ctx.channels.get(0)!.gain.gain.value).toBeCloseTo(half)
+  const channel = ctx.channels.get(0)!
+  expect(channel.gain.gain.value).toBeCloseTo(half)
+  expect(channel.panner.pan.value).toBe(-1)
 })
 
 test('setting the drum channel to full volume does not make drums quieter', () => {

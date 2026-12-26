@@ -115,7 +115,6 @@ export const controllerProcessors = {
     if (!channel) return
 
     channel.sustain = false
-    channel.panner.pan.setValueAtTime(0, ctx.scheduledTime)
     channel.expression = 1
     channel.gain.gain.setValueAtTime(
       channel.volume * channel.expression,

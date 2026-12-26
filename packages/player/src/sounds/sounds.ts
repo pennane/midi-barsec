@@ -12,6 +12,7 @@ const plainWave = (instrument: Instrument): Record<SoundStyle, Instrument> => ({
 /** The ones that differ from each other, for picking by hand */
 export const SOUNDS = {
   piano: instrumentsForProgramNumber(program.AcousticGrandPiano),
+  'electric piano': instrumentsForProgramNumber(program.ElectricPiano1),
   bells: instrumentsForProgramNumber(program.Glockenspiel),
   organ: instrumentsForProgramNumber(program.DrawbarOrgan),
   guitar: instrumentsForProgramNumber(program.SteelStringGuitar),

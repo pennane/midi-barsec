@@ -7,6 +7,8 @@ const {
   BrightAcousticPiano,
   ElectricGrandPiano,
   HonkyTonkPiano,
+  ElectricPiano1,
+  ElectricPiano2,
   ChoirAahs,
   VoiceOohs,
   SynthVoice,
@@ -31,6 +33,8 @@ const ACOUSTIC_PIANOS: number[] = [
   ElectricGrandPiano,
   HonkyTonkPiano
 ]
+
+const ELECTRIC_PIANOS: number[] = [ElectricPiano1, ElectricPiano2]
 
 const STRING_SECTIONS: number[] = [
   StringEnsemble1,
@@ -66,6 +70,26 @@ const acousticPiano = createSynth({
     release: 0.2
   },
   gainMultiplier: 1.9
+})
+
+const electricPiano = createSynth({
+  wave: [1, 0.22, 0.32, 0.06, 0.12, 0.03, 0.05, 0.02, 0.03],
+  players: SOLO,
+  filter: {
+    type: 'closing',
+    startHarmonic: 10,
+    endHarmonic: 3,
+    closeSeconds: 0.7,
+    softestBrightness: 0.3
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.003,
+    decay: 0.25,
+    sustain: { type: 'ring', level: 0.65, seconds: 5, halvingSemitones: 24 },
+    release: 0.18
+  },
+  gainMultiplier: 1.2
 })
 
 const guitar = createSynth({
@@ -262,6 +286,7 @@ export const richInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
+  if (ELECTRIC_PIANOS.includes(programNumber)) return electricPiano
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax
   if (STRING_SECTIONS.includes(programNumber)) return stringSection

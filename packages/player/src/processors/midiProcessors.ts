@@ -1,7 +1,25 @@
 import { Spec, Util } from 'parser'
 
-import { EventProcessor } from '../models'
+import { Channel, EventProcessor, PlaybackContext } from '../models'
 import { getOrCreateChannel } from './lib'
+
+/** Bends the notes already sounding, and any played after */
+const setPitchBend = (
+  ctx: PlaybackContext,
+  channel: Channel,
+  pitchBend: number
+) => {
+  channel.pitchBend = pitchBend
+
+  const bendMultiplier = Util.pitchBendToMultiplier(pitchBend)
+
+  for (const note of channel.notes.values()) {
+    note.oscillator.frequency.setValueAtTime(
+      note.baseFrequency * bendMultiplier,
+      ctx.scheduledTime
+    )
+  }
+}
 
 export const voiceMessageProcessors = {
   noteOn: (ctx, event) => {
@@ -44,16 +62,7 @@ export const voiceMessageProcessors = {
     const lsb = event.data1 ?? 0
     const msb = event.data2 ?? 0
     const value = ((msb << 7) | lsb) - 8192 // 14-bit value, centered on 0
-    channel.pitchBend = value
-
-    const bendMultiplier = Util.pitchBendToMultiplier(value)
-
-    for (const note of channel.notes.values()) {
-      note.oscillator.frequency.setValueAtTime(
-        note.baseFrequency * bendMultiplier,
-        ctx.scheduledTime
-      )
-    }
+    setPitchBend(ctx, channel, value)
   },
   channelPressure: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -115,6 +124,7 @@ export const controllerProcessors = {
     if (!channel) return
 
     channel.sustain = false
+    setPitchBend(ctx, channel, 0)
     channel.expression = 1
     channel.gain.gain.setValueAtTime(
       channel.volume * channel.expression,

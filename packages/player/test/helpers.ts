@@ -86,3 +86,11 @@ export const controlChange = (
   data1: controller,
   data2: value
 })
+
+export const bendFullyUp = (): Spec.MidiChannelMessage => ({
+  type: Spec.EventType.Midi,
+  messageType: Spec.MidiChannelVoiceMessageType.PitchBendChange,
+  channel: 0,
+  data1: 127,
+  data2: 127
+})

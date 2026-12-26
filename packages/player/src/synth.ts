@@ -3,6 +3,7 @@ import { AmpConfig, getOrCreateAmp } from './amp'
 import { Instrument, Note, PlaybackContext } from './models'
 
 const NEARLY_SILENT = 0.001
+const RUNG_OUT_LEVEL = 0.03
 /** Starting or stopping a wave any faster is heard as a click */
 const CLICK_FREE_ATTACK_SECONDS = 0.005
 const CLICK_FREE_RELEASE_SECONDS = 0.02
@@ -13,6 +14,8 @@ type EnvelopeConfig = {
   release?: number
   initialGain?: number
   sustainLevel?: number
+  /** A held note fades out after the decay, instead of staying at its level */
+  ringSeconds?: number
 }
 
 /** Harmonics are multiples of the note's own pitch */
@@ -62,7 +65,8 @@ export const createSynth = (config: SynthConfig): Instrument => {
       decay = 0,
       release = CLICK_FREE_RELEASE_SECONDS,
       initialGain = 0,
-      sustainLevel = 1
+      sustainLevel = 1,
+      ringSeconds = 0
     },
     gainMultiplier = 1
   } = config
@@ -84,6 +88,13 @@ export const createSynth = (config: SynthConfig): Instrument => {
         gain.gain.exponentialRampToValueAtTime(
           finalVelocity * sustainLevel,
           ctx.scheduledTime + attack + decay
+        )
+      }
+
+      if (ringSeconds > 0) {
+        gain.gain.exponentialRampToValueAtTime(
+          finalVelocity * RUNG_OUT_LEVEL,
+          ctx.scheduledTime + attack + decay + ringSeconds
         )
       }
 

@@ -10,6 +10,10 @@ const {
   ChoirAahs,
   VoiceOohs,
   SynthVoice,
+  SopranoSax,
+  AltoSax,
+  TenorSax,
+  BaritoneSax,
   DistortionGuitar,
   OverdrivenGuitar,
   StringEnsemble1,
@@ -33,6 +37,8 @@ const STRING_SECTIONS: number[] = [
 ]
 
 const VOICES: number[] = [ChoirAahs, VoiceOohs, SynthVoice]
+
+const SAXES: number[] = [SopranoSax, AltoSax, TenorSax, BaritoneSax]
 
 const acousticPiano = createSynth({
   wave: [
@@ -180,11 +186,33 @@ const choir = createSynth({
   gainMultiplier: 0.93
 })
 
+const sax = createSynth({
+  wave: 'sawtooth',
+  players: SOLO,
+  filter: {
+    type: 'body',
+    resonances: [
+      { hz: 1100, sharpness: 1.5, boostDb: 5 },
+      { hz: 2900, sharpness: 2, boostDb: 5 }
+    ],
+    highCutHz: 5000
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.025,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.12
+  },
+  gainMultiplier: 1
+})
+
 export const richInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
   if (VOICES.includes(programNumber)) return choir
+  if (SAXES.includes(programNumber)) return sax
   if (STRING_SECTIONS.includes(programNumber)) return stringSection
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar

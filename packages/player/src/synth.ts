@@ -56,13 +56,25 @@ type VowelFilter = {
   resonances: readonly { hz: number; sharpness: number; level: number }[]
 }
 
+/** The body of an instrument boosts the same pitches whatever note is played */
+type BodyFilter = {
+  type: 'body'
+  resonances: readonly { hz: number; sharpness: number; boostDb: number }[]
+  highCutHz: number
+}
+
 /** Several of them slightly out of tune and time sound like a section */
 type Player = { cents: number; delaySeconds: number }
 
 export type SynthConfig = {
   wave: BasicWave | HarmonicLevels
   players: readonly Player[]
-  filter: { type: 'open' } | SteadyFilter | ClosingFilter | VowelFilter
+  filter:
+    | { type: 'open' }
+    | SteadyFilter
+    | ClosingFilter
+    | VowelFilter
+    | BodyFilter
   output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
   envelope: Envelope
   gainMultiplier: number
@@ -139,6 +151,25 @@ const createVowelFilter = (
   return input
 }
 
+const createBodyFilter = (
+  ctx: PlaybackContext,
+  output: AudioNode,
+  { resonances, highCutHz }: BodyFilter
+): AudioNode => {
+  let input: AudioNode = createSteadyFilter(ctx, output, highCutHz)
+
+  for (const { hz, sharpness, boostDb } of resonances) {
+    const resonance = ctx.audioContext.createBiquadFilter()
+    resonance.type = 'peaking'
+    resonance.frequency.setValueAtTime(hz, ctx.scheduledTime)
+    resonance.Q.setValueAtTime(sharpness, ctx.scheduledTime)
+    resonance.gain.setValueAtTime(boostDb, ctx.scheduledTime)
+    resonance.connect(input)
+    input = resonance
+  }
+  return input
+}
+
 /** Hard hits are brighter, not just louder */
 const brightnessOf = (
   { softestBrightness }: ClosingFilter,
@@ -155,6 +186,7 @@ const connectFilter = (
   if (filter.type === 'open') return output
 
   if (filter.type === 'vowel') return createVowelFilter(ctx, output, filter)
+  if (filter.type === 'body') return createBodyFilter(ctx, output, filter)
 
   if (filter.type === 'steady') {
     const hz = Math.max(baseFrequency * filter.harmonic, filter.lowestHz)

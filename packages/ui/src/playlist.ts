@@ -7,6 +7,7 @@ import {
   Song,
   updateSong
 } from './songStorage'
+import { readFileName } from './songTitle'
 
 const LAST_SONG_ID = 'lastSongId'
 const NEAR_START_SECONDS = 3
@@ -41,14 +42,14 @@ export class Playlist {
     const details = readSongDetails(createMidiParser(file))
     if (details.channelCount === 0) throw new Error('The song has no notes')
 
-    const name = fileName.replace(/\.midi?$/i, '')
-    this.songs.push(await addSong({ name, fileName, details, file }))
+    const newSong = { ...readFileName(fileName), fileName, details, file }
+    this.songs.push(await addSong(newSong))
     this.onChange()
   }
 
-  async rename(song: Song, name: string): Promise<void> {
-    await updateSong({ ...song, name })
-    song.name = name
+  async rename(song: Song, title: string): Promise<void> {
+    await updateSong({ ...song, title })
+    song.title = title
     this.onChange()
   }
 

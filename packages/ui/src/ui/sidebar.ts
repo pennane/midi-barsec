@@ -25,7 +25,7 @@ async function addFiles(playlist: Playlist, files: File[]): Promise<void> {
     try {
       const buffer = await file.arrayBuffer()
       const duplicate = playlist.findDuplicate(buffer)
-      if (duplicate) showToast(`Already in the list: ${duplicate.name}`)
+      if (duplicate) showToast(`Already in the list: ${duplicate.title}`)
       else await playlist.add(file.name, buffer)
     } catch (error) {
       console.error(error)
@@ -36,14 +36,16 @@ async function addFiles(playlist: Playlist, files: File[]): Promise<void> {
 
 function createSongRow(playlist: Playlist, song: Song): HTMLElement {
   const { durationSeconds, channelCount, initialBpm } = song.details
+  const artistAndYear = [song.artist, song.year].filter(Boolean).join(' ')
 
   const name = document.createElement('span')
   name.className = 'song-name'
-  name.textContent = song.name
-  name.title = song.name
+  name.textContent = song.title
+  name.title = song.fileName
 
   const details = document.createElement('small')
   details.textContent = [
+    ...(artistAndYear ? [artistAndYear] : []),
     formatTime(durationSeconds),
     `${channelCount} ${channelCount === 1 ? 'channel' : 'channels'}`,
     `${initialBpm} bpm`
@@ -57,13 +59,13 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
   const editButton = document.createElement('button')
   editButton.className = 'song-action'
   editButton.textContent = 'rename'
-  editButton.ariaLabel = `Edit ${song.name}`
+  editButton.ariaLabel = `Edit ${song.title}`
   editButton.addEventListener('click', () => openSongEditor(playlist, song))
 
   const removeButton = document.createElement('button')
   removeButton.className = 'song-action'
   removeButton.textContent = 'remove'
-  removeButton.ariaLabel = `Remove ${song.name}`
+  removeButton.ariaLabel = `Remove ${song.title}`
   removeButton.addEventListener('click', () => void playlist.remove(song))
 
   const actions = document.createElement('div')

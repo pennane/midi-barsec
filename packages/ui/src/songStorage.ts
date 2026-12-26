@@ -1,8 +1,8 @@
 import { SongDetails } from 'parser'
 import { ChannelSounds, Part } from 'player'
+import { readOldName, SongTitle } from './songTitle'
 
-export type NewSong = {
-  name: string
+export type NewSong = SongTitle & {
   fileName: string
   details: SongDetails
   file: ArrayBuffer
@@ -14,8 +14,19 @@ export type Song = NewSong & {
   volumes: Map<Part, number>
 }
 
-/** Songs added before parts had volumes don't have them */
-type SavedSong = Omit<Song, 'volumes'> & Pick<Partial<Song>, 'volumes'>
+type SongWithoutVolumes = Omit<Song, 'volumes'>
+type SongWithName = Omit<SongWithoutVolumes, keyof SongTitle> & { name: string }
+type SongWithOnlyName = Omit<SongWithName, 'fileName'>
+/** Songs stay as they were saved until something in them changes */
+type SavedSong = Song | SongWithoutVolumes | SongWithName | SongWithOnlyName
+
+const upgradeSong = (saved: SavedSong): Song => {
+  const song = { volumes: new Map<Part, number>(), ...saved }
+  if ('title' in song) return song
+
+  const named = { fileName: song.name, ...song }
+  return { ...named, ...readOldName(named.name, named.fileName) }
+}
 
 const SONGS = 'songs'
 
@@ -49,12 +60,7 @@ const openSongs = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => {
 export const listSongs = async (): Promise<Song[]> => {
   const store = await openSongs('readonly')
   const saved: SavedSong[] = await toPromise(store.getAll())
-  return saved
-    .map((song) => ({
-      ...song,
-      volumes: song.volumes ?? new Map<Part, number>()
-    }))
-    .sort((a, b) => a.addedAtMs - b.addedAtMs)
+  return saved.map(upgradeSong).sort((a, b) => a.addedAtMs - b.addedAtMs)
 }
 
 export const addSong = async (newSong: NewSong): Promise<Song> => {

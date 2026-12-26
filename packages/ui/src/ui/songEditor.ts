@@ -8,7 +8,7 @@ const fileName = document.getElementById('song-file-name')!
 const cancelButton = document.getElementById('song-editor-cancel')!
 
 export function openSongEditor(playlist: Playlist, song: Song): void {
-  nameInput.value = song.name
+  nameInput.value = song.title
   fileName.textContent = song.fileName
   form.onsubmit = () => {
     const name = nameInput.value.trim()

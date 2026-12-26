@@ -5,42 +5,48 @@ import { releaseNote } from './releaseNote'
 
 const MIDDLE_C = 60
 const RUNG_OUT_LEVEL = 0.03
-/** Starting or stopping a wave any faster is heard as a click */
-const CLICK_FREE_ATTACK_SECONDS = 0.005
+/** Stopping a wave any faster is heard as a click */
 const CLICK_FREE_RELEASE_SECONDS = 0.02
 
 type BasicWave = Exclude<OscillatorType, 'custom'>
 
-type EnvelopeConfig = {
-  attack?: number
-  decay?: number
-  release?: number
-  initialGain?: number
-  sustainLevel?: number
-  /** A held note fades out after the decay, instead of staying at its level */
-  ringSeconds?: number
-  /** Going this much higher halves the ring, as short strings fade sooner */
-  ringHalvingSemitones?: number
+/** Levels of the note's own pitch and the harmonics above it, in order */
+type HarmonicLevels = readonly number[]
+
+/** What a held note does after the decay */
+type Sustain =
+  | { type: 'hold'; level: number }
+  | {
+      type: 'ring'
+      level: number
+      seconds: number
+      /** Going this much higher halves the ring, as short strings fade sooner */
+      halvingSemitones: number
+    }
+
+type Envelope = {
+  attack: number
+  decay: number
+  sustain: Sustain
+  release: number
 }
 
 /** Harmonics are multiples of the note's own pitch */
-type FilterConfig = {
+type ClosingFilter = {
+  type: 'closing'
   startHarmonic: number
   endHarmonic: number
   closeSeconds: number
   /** How bright the softest note is, compared to the hardest */
-  softestBrightness?: number
+  softestBrightness: number
 }
 
-/** Levels of the note's own pitch and the harmonics above it, in order */
-type HarmonicLevels = readonly number[]
-
-type SynthConfig = {
+export type SynthConfig = {
   wave: BasicWave | HarmonicLevels
-  filter?: FilterConfig
-  amp?: AmpConfig
-  envelope: EnvelopeConfig
-  gainMultiplier?: number
+  filter: { type: 'open' } | ClosingFilter
+  output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
+  envelope: Envelope
+  gainMultiplier: number
 }
 
 /** Firefox makes a moving filter extremely loud above this */
@@ -51,17 +57,18 @@ const highestFilterHz = ({ audioContext }: PlaybackContext): number =>
 const createClosingFilter = (
   ctx: PlaybackContext,
   output: AudioNode,
-  baseFrequency: number,
-  { startHarmonic, endHarmonic, closeSeconds }: FilterConfig
+  startHz: number,
+  endHz: number,
+  closeSeconds: number
 ): BiquadFilterNode => {
   const filter = ctx.audioContext.createBiquadFilter()
   filter.type = 'lowpass'
   filter.frequency.setValueAtTime(
-    Math.min(baseFrequency * startHarmonic, highestFilterHz(ctx)),
+    Math.min(startHz, highestFilterHz(ctx)),
     ctx.scheduledTime
   )
   filter.frequency.exponentialRampToValueAtTime(
-    baseFrequency * endHarmonic,
+    endHz,
     ctx.scheduledTime + closeSeconds
   )
   filter.connect(output)
@@ -69,17 +76,26 @@ const createClosingFilter = (
 }
 
 /** Hard hits are brighter, not just louder */
-const filterForVelocity = (
-  { softestBrightness = 1, ...filter }: FilterConfig,
+const brightnessOf = (
+  { softestBrightness }: ClosingFilter,
   velocity: number
-): FilterConfig => {
-  const brightness =
-    softestBrightness + (1 - softestBrightness) * velocity ** 2
-  return {
-    ...filter,
-    startHarmonic: filter.startHarmonic * brightness,
-    endHarmonic: filter.endHarmonic * brightness
-  }
+): number => softestBrightness + (1 - softestBrightness) * velocity ** 2
+
+const connectFilter = (
+  ctx: PlaybackContext,
+  output: AudioNode,
+  filter: SynthConfig['filter'],
+  baseFrequency: number,
+  velocity: number
+): AudioNode => {
+  if (filter.type === 'open') return output
+
+  const brightHz = baseFrequency * brightnessOf(filter, velocity)
+  const endHz = brightHz * filter.endHarmonic
+  if (endHz >= highestFilterHz(ctx)) return output
+
+  const startHz = brightHz * filter.startHarmonic
+  return createClosingFilter(ctx, output, startHz, endHz, filter.closeSeconds)
 }
 
 const createPeriodicWave = (
@@ -91,23 +107,13 @@ const createPeriodicWave = (
     new Float32Array([0, ...harmonicLevels])
   )
 
-export const createSynth = (config: SynthConfig): Instrument => {
-  const {
-    wave,
-    filter,
-    amp,
-    envelope: {
-      attack = CLICK_FREE_ATTACK_SECONDS,
-      decay = 0,
-      release = CLICK_FREE_RELEASE_SECONDS,
-      initialGain = 0,
-      sustainLevel = 1,
-      ringSeconds = 0,
-      ringHalvingSemitones = Infinity
-    },
-    gainMultiplier = 1
-  } = config
-
+export const createSynth = ({
+  wave,
+  filter,
+  output,
+  envelope: { attack, decay, sustain, release },
+  gainMultiplier
+}: SynthConfig): Instrument => {
   const periodicWaves = new WeakMap<AudioContext, PeriodicWave>()
 
   const setWave = (audioContext: AudioContext, oscillator: OscillatorNode) => {
@@ -127,7 +133,7 @@ export const createSynth = (config: SynthConfig): Instrument => {
       const gain = ctx.audioContext.createGain()
       const finalVelocity = velocity * gainMultiplier
 
-      gain.gain.setValueAtTime(initialGain * finalVelocity, ctx.scheduledTime)
+      gain.gain.setValueAtTime(0, ctx.scheduledTime)
 
       gain.gain.linearRampToValueAtTime(
         finalVelocity,
@@ -136,32 +142,30 @@ export const createSynth = (config: SynthConfig): Instrument => {
 
       if (decay > 0) {
         gain.gain.exponentialRampToValueAtTime(
-          finalVelocity * sustainLevel,
+          finalVelocity * sustain.level,
           ctx.scheduledTime + attack + decay
         )
       }
 
-      if (ringSeconds > 0) {
-        const ringScale =
-          2 ** ((MIDDLE_C - noteNumber) / ringHalvingSemitones)
+      if (sustain.type === 'ring') {
+        const ringSeconds =
+          sustain.seconds *
+          2 ** ((MIDDLE_C - noteNumber) / sustain.halvingSemitones)
         gain.gain.exponentialRampToValueAtTime(
           finalVelocity * RUNG_OUT_LEVEL,
-          ctx.scheduledTime + attack + decay + ringSeconds * ringScale
+          ctx.scheduledTime + attack + decay + ringSeconds
         )
       }
 
       const releaseGain = ctx.audioContext.createGain()
       gain.connect(releaseGain)
       releaseGain.connect(
-        amp ? getOrCreateAmp(ctx, channel, amp) : channel.panner
+        output.type === 'amp'
+          ? getOrCreateAmp(ctx, channel, output.amp)
+          : channel.panner
       )
 
-      const noteFilter = filter && filterForVelocity(filter, velocity)
-      const input =
-        noteFilter &&
-        baseFrequency * noteFilter.endHarmonic < highestFilterHz(ctx)
-          ? createClosingFilter(ctx, gain, baseFrequency, noteFilter)
-          : gain
+      const input = connectFilter(ctx, gain, filter, baseFrequency, velocity)
 
       const oscillator = ctx.audioContext.createOscillator()
       setWave(ctx.audioContext, oscillator)

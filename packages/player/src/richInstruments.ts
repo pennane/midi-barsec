@@ -24,17 +24,17 @@ const acousticPiano = createSynth({
     0.03, 0.03, 0.04, 0.035, 0.03, 0.025, 0.02, 0.018, 0.016, 0.014, 0.012, 0.01
   ],
   filter: {
+    type: 'closing',
     startHarmonic: 27,
     endHarmonic: 8,
     closeSeconds: 1.2,
     softestBrightness: 0.2
   },
+  output: { type: 'clean' },
   envelope: {
     attack: 0.003,
     decay: 0.3,
-    sustainLevel: 0.6,
-    ringSeconds: 7,
-    ringHalvingSemitones: 24,
+    sustain: { type: 'ring', level: 0.6, seconds: 7, halvingSemitones: 24 },
     release: 0.2
   },
   gainMultiplier: 1.9
@@ -42,12 +42,23 @@ const acousticPiano = createSynth({
 
 const guitar = createSynth({
   wave: 'sawtooth',
-  filter: { startHarmonic: 100, endHarmonic: 50, closeSeconds: 0.6 },
+  filter: {
+    type: 'closing',
+    startHarmonic: 100,
+    endHarmonic: 50,
+    closeSeconds: 0.6,
+    softestBrightness: 1
+  },
+  output: { type: 'clean' },
   envelope: {
     attack: 0.003,
     decay: 0.07,
-    sustainLevel: 0.45,
-    ringSeconds: 1.8,
+    sustain: {
+      type: 'ring',
+      level: 0.45,
+      seconds: 1.8,
+      halvingSemitones: Infinity
+    },
     release: 0.15
   },
   gainMultiplier: 1.7
@@ -55,22 +66,52 @@ const guitar = createSynth({
 
 const overdrivenGuitar = createSynth({
   wave: 'sawtooth',
-  amp: { drive: 20, lowCutHz: 400, highCutHz: 18000, biteDb: 8, volume: 0.65 },
-  envelope: { attack: 0.001, decay: 0.12, sustainLevel: 0.6, release: 0.1 },
+  filter: { type: 'open' },
+  output: {
+    type: 'amp',
+    amp: { drive: 20, lowCutHz: 400, highCutHz: 18000, biteDb: 8, volume: 0.65 }
+  },
+  envelope: {
+    attack: 0.001,
+    decay: 0.12,
+    sustain: { type: 'hold', level: 0.6 },
+    release: 0.1
+  },
   gainMultiplier: 0.25
 })
 
 const distortionGuitar = createSynth({
   wave: 'sawtooth',
-  amp: { drive: 45, lowCutHz: 600, highCutHz: 14000, biteDb: 9, volume: 0.56 },
-  envelope: { attack: 0.001, decay: 0.12, sustainLevel: 0.6, release: 0.1 },
+  filter: { type: 'open' },
+  output: {
+    type: 'amp',
+    amp: { drive: 45, lowCutHz: 600, highCutHz: 14000, biteDb: 9, volume: 0.56 }
+  },
+  envelope: {
+    attack: 0.001,
+    decay: 0.12,
+    sustain: { type: 'hold', level: 0.6 },
+    release: 0.1
+  },
   gainMultiplier: 0.25
 })
 
 const bass = createSynth({
   wave: 'sawtooth',
-  filter: { startHarmonic: 100, endHarmonic: 50, closeSeconds: 0.4 },
-  envelope: { attack: 0.002, decay: 0.1, sustainLevel: 0.9, release: 0.15 },
+  filter: {
+    type: 'closing',
+    startHarmonic: 100,
+    endHarmonic: 50,
+    closeSeconds: 0.4,
+    softestBrightness: 1
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.002,
+    decay: 0.1,
+    sustain: { type: 'hold', level: 0.9 },
+    release: 0.15
+  },
   gainMultiplier: 1.2
 })
 

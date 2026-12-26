@@ -2,204 +2,211 @@ import { Spec } from 'parser'
 import { Instrument, SoundStyle } from './models'
 import { richInstrumentForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
-import { createSynth } from './synth'
+import { createSynth, SynthConfig } from './synth'
+
+const createChiptuneSynth = (
+  config: Pick<SynthConfig, 'wave' | 'envelope' | 'gainMultiplier'>
+): Instrument =>
+  createSynth({
+    ...config,
+    filter: { type: 'open' },
+    output: { type: 'clean' }
+  })
+
+/** Attack and release are just long enough not to click */
+const createPlainSynth = (wave: SynthConfig['wave']) =>
+  createChiptuneSynth({
+    wave,
+    envelope: {
+      attack: 0.005,
+      decay: 0,
+      sustain: { type: 'hold', level: 1 },
+      release: 0.02
+    },
+    gainMultiplier: 1
+  })
 
 export const instruments = {
   basic: {
-    default: () =>
-      createSynth({
-        wave: 'sine',
-        envelope: {}
-      }),
-    sine: () =>
-      createSynth({
-        wave: 'sine',
-        envelope: {}
-      }),
-    triangle: () =>
-      createSynth({
-        wave: 'triangle',
-        envelope: {}
-      }),
-    sawtooth: () =>
-      createSynth({
-        wave: 'sawtooth',
-        envelope: {}
-      }),
-    square: () =>
-      createSynth({
-        wave: 'square',
-        envelope: {}
-      })
+    default: () => createPlainSynth('sine'),
+    sine: () => createPlainSynth('sine'),
+    triangle: () => createPlainSynth('triangle'),
+    sawtooth: () => createPlainSynth('sawtooth'),
+    square: () => createPlainSynth('square')
   },
   groups: {
     piano: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.1,
-          sustainLevel: 0.8,
+          sustain: { type: 'hold', level: 0.8 },
           release: 0.2
-        }
+        },
+        gainMultiplier: 1
       }),
     chromaticPercussion: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,
-          sustainLevel: 0.2,
+          sustain: { type: 'hold', level: 0.2 },
           release: 0.1
-        }
+        },
+        gainMultiplier: 1
       }),
     organ: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'sawtooth',
         envelope: {
           attack: 0.005,
           decay: 0.1,
-          sustainLevel: 1.0,
+          sustain: { type: 'hold', level: 1.0 },
           release: 0.2
         },
         gainMultiplier: 1.0
       }),
     guitar: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'sawtooth',
         envelope: {
           attack: 0.003,
           decay: 0.15,
-          sustainLevel: 0.6,
+          sustain: { type: 'hold', level: 0.6 },
           release: 0.15
-        }
+        },
+        gainMultiplier: 1
       }),
     bass: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,
-          sustainLevel: 0.9,
+          sustain: { type: 'hold', level: 0.9 },
           release: 0.15
-        }
+        },
+        gainMultiplier: 1
       }),
     strings: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'sawtooth',
         envelope: {
           attack: 0.01,
           decay: 0.2,
-          sustainLevel: 0.7,
+          sustain: { type: 'hold', level: 0.7 },
           release: 0.2
         },
         gainMultiplier: 0.9
       }),
     ensemble: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'sawtooth',
         envelope: {
           attack: 0.01,
           decay: 0.1,
-          sustainLevel: 0.8,
+          sustain: { type: 'hold', level: 0.8 },
           release: 0.3
         },
         gainMultiplier: 0.85
       }),
     brass: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.01,
           decay: 0.1,
-          sustainLevel: 0.9,
+          sustain: { type: 'hold', level: 0.9 },
           release: 0.15
-        }
+        },
+        gainMultiplier: 1
       }),
     reed: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.01,
           decay: 0.1,
-          sustainLevel: 0.85,
+          sustain: { type: 'hold', level: 0.85 },
           release: 0.2
         },
         gainMultiplier: 0.9
       }),
     pipe: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'triangle',
         envelope: {
           attack: 0.01,
           decay: 0.1,
-          sustainLevel: 0.75,
+          sustain: { type: 'hold', level: 0.75 },
           release: 0.2
         },
         gainMultiplier: 0.8
       }),
     synthLead: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'sawtooth',
         envelope: {
           attack: 0.002,
           decay: 0.05,
-          sustainLevel: 1.0,
+          sustain: { type: 'hold', level: 1.0 },
           release: 0.1
         },
         gainMultiplier: 1.0
       }),
     synthPad: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'triangle',
         envelope: {
           attack: 0.01,
           decay: 0.1,
-          sustainLevel: 0.9,
+          sustain: { type: 'hold', level: 0.9 },
           release: 0.3
         },
         gainMultiplier: 0.8
       }),
     synthEffects: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.15,
-          sustainLevel: 0.7,
+          sustain: { type: 'hold', level: 0.7 },
           release: 0.2
         },
         gainMultiplier: 0.9
       }),
     ethnic: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.2,
-          sustainLevel: 0.6,
+          sustain: { type: 'hold', level: 0.6 },
           release: 0.2
         },
         gainMultiplier: 0.8
       }),
     percussive: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'triangle',
         envelope: {
           attack: 0.002,
           decay: 0.3,
-          sustainLevel: 0.02,
+          sustain: { type: 'hold', level: 0.02 },
           release: 0.1
         },
         gainMultiplier: 1.3
       }),
     soundEffects: () =>
-      createSynth({
+      createChiptuneSynth({
         wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,
-          sustainLevel: 1.0,
+          sustain: { type: 'hold', level: 1.0 },
           release: 0.3
         },
         gainMultiplier: 0.9

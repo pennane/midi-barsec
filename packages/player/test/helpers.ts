@@ -36,6 +36,7 @@ const createFakeNode = () => ({
   frequency: createFakeParam(0),
   detune: createFakeParam(0),
   pan: createFakeParam(0),
+  Q: createFakeParam(1),
   output: undefined as unknown,
   connect(destination: object) {
     if ('inputs' in destination) {

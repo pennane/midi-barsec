@@ -48,13 +48,20 @@ type SteadyFilter = {
   lowestHz: number
 }
 
+/** A mouth boosts the same few pitches whatever note is sung */
+type VowelFilter = {
+  type: 'vowel'
+  body: { highCutHz: number; level: number }
+  resonances: readonly { hz: number; sharpness: number; level: number }[]
+}
+
 /** Several of them slightly out of tune and time sound like a section */
 type Player = { cents: number; delaySeconds: number }
 
 export type SynthConfig = {
   wave: BasicWave | HarmonicLevels
   players: readonly Player[]
-  filter: { type: 'open' } | SteadyFilter | ClosingFilter
+  filter: { type: 'open' } | SteadyFilter | ClosingFilter | VowelFilter
   output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
   envelope: Envelope
   gainMultiplier: number
@@ -98,6 +105,39 @@ const createSteadyFilter = (
   return filter
 }
 
+const createVowelFilter = (
+  { audioContext, scheduledTime }: PlaybackContext,
+  output: AudioNode,
+  { body, resonances }: VowelFilter
+): AudioNode => {
+  const input = audioContext.createGain()
+
+  const connectBand = (
+    type: BiquadFilterType,
+    hz: number,
+    level: number
+  ): BiquadFilterNode => {
+    const band = audioContext.createBiquadFilter()
+    band.type = type
+    band.frequency.setValueAtTime(hz, scheduledTime)
+    const gain = audioContext.createGain()
+    gain.gain.setValueAtTime(level, scheduledTime)
+    input.connect(band)
+    band.connect(gain)
+    gain.connect(output)
+    return band
+  }
+
+  connectBand('lowpass', body.highCutHz, body.level)
+  for (const { hz, sharpness, level } of resonances) {
+    connectBand('bandpass', hz, level).Q.setValueAtTime(
+      sharpness,
+      scheduledTime
+    )
+  }
+  return input
+}
+
 /** Hard hits are brighter, not just louder */
 const brightnessOf = (
   { softestBrightness }: ClosingFilter,
@@ -112,6 +152,8 @@ const connectFilter = (
   velocity: number
 ): AudioNode => {
   if (filter.type === 'open') return output
+
+  if (filter.type === 'vowel') return createVowelFilter(ctx, output, filter)
 
   if (filter.type === 'steady') {
     const hz = Math.max(baseFrequency * filter.harmonic, filter.lowestHz)

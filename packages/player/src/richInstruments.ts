@@ -7,6 +7,9 @@ const {
   BrightAcousticPiano,
   ElectricGrandPiano,
   HonkyTonkPiano,
+  ChoirAahs,
+  VoiceOohs,
+  SynthVoice,
   DistortionGuitar,
   OverdrivenGuitar,
   StringEnsemble1,
@@ -28,6 +31,8 @@ const STRING_SECTIONS: number[] = [
   SynthStrings1,
   SynthStrings2
 ]
+
+const VOICES: number[] = [ChoirAahs, VoiceOohs, SynthVoice]
 
 const acousticPiano = createSynth({
   wave: [
@@ -149,10 +154,37 @@ const stringSection = createSynth({
   gainMultiplier: 0.43
 })
 
+const choir = createSynth({
+  wave: 'sawtooth',
+  players: [
+    { cents: -11, delaySeconds: 0 },
+    { cents: 0, delaySeconds: 0.004 },
+    { cents: 10, delaySeconds: 0.009 }
+  ],
+  filter: {
+    type: 'vowel',
+    body: { highCutHz: 600, level: 0.24 },
+    resonances: [
+      { hz: 700, sharpness: 5, level: 2 },
+      { hz: 1150, sharpness: 7, level: 1.4 },
+      { hz: 2700, sharpness: 8, level: 0.8 }
+    ]
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.08,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.35
+  },
+  gainMultiplier: 0.93
+})
+
 export const richInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
+  if (VOICES.includes(programNumber)) return choir
   if (STRING_SECTIONS.includes(programNumber)) return stringSection
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar

@@ -43,7 +43,7 @@ export const voiceMessageProcessors = {
     const channel = getOrCreateChannel(ctx, event.channel)
     const lsb = event.data1 ?? 0
     const msb = event.data2 ?? 0
-    const value = (msb << 7) | lsb // 14-bit value
+    const value = ((msb << 7) | lsb) - 8192 // 14-bit value, centered on 0
     channel.pitchBend = value
 
     const bendMultiplier = Util.pitchBendToMultiplier(value)

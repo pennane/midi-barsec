@@ -76,7 +76,7 @@ export type Channel = {
   sustain: boolean
   /** 0.0–1.0 */
   volume: number
-  /** -8192–8192, center 0 */
+  /** -8192–8191, center 0 */
   pitchBend: number
   /** 0.0–1.0) */
   modulation: number

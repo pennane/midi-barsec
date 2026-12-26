@@ -8,7 +8,15 @@ export type UiStrategyControlConfig = {
 
 type UiStrategyUpdateHandler = (player: MidiPlayer, value: string) => void
 
+export type CreateControl = (
+  id: string,
+  config: UiStrategyControlConfig,
+  currentValue: string,
+  onChange: (value: string) => void
+) => HTMLElement
+
 export type UiStrategyControlDefinition = {
+  createControl: CreateControl
   config: UiStrategyControlConfig
   handler: UiStrategyUpdateHandler
   getValue: (strategies: MidiPlayerStrategies) => string

@@ -1,4 +1,4 @@
-import { UiStrategyControlConfig, UiStrategyOption } from './models'
+import { CreateControl, UiStrategyOption } from './models'
 
 export const createOption = (
   value: string,
@@ -8,45 +8,58 @@ export const createOption = (
   text
 })
 
-const createSelectElement = (
+const createRow = (
   id: string,
-  options: readonly UiStrategyOption[]
-): HTMLSelectElement => {
-  const select = document.createElement('select')
-  select.id = id
+  label: string,
+  control: HTMLElement
+): HTMLElement => {
+  const name = document.createElement('span')
+  name.id = `${id}-label`
+  name.textContent = label
 
-  options.forEach(({ value, text }) => {
-    const option = document.createElement('option')
-    option.value = value
-    option.textContent = text
-    select.appendChild(option)
+  control.id = id
+  control.setAttribute('aria-labelledby', name.id)
+
+  const row = document.createElement('div')
+  row.className = 'setting'
+  row.append(name, control)
+  return row
+}
+
+export const createDropdown: CreateControl = (
+  id,
+  { label, options },
+  currentValue,
+  onChange
+) => {
+  const select = document.createElement('select')
+  select.append(...options.map(({ value, text }) => new Option(text, value)))
+  select.value = currentValue
+  select.addEventListener('change', () => onChange(select.value))
+  return createRow(id, label, select)
+}
+
+export const createButtonGroup: CreateControl = (
+  id,
+  { label, options },
+  currentValue,
+  onChange
+) => {
+  const buttons = options.map(({ value, text }) => {
+    const button = document.createElement('button')
+    button.textContent = text
+    button.dataset.value = value
+    button.ariaPressed = String(value === currentValue)
+    button.addEventListener('click', () => {
+      for (const other of buttons) other.ariaPressed = String(other === button)
+      onChange(value)
+    })
+    return button
   })
 
-  return select
-}
-
-const createLabel = (text: string, htmlFor: string): HTMLLabelElement => {
-  const label = document.createElement('label')
-  label.textContent = text
-  label.htmlFor = htmlFor
-  return label
-}
-
-export const createControl = (
-  id: string,
-  config: UiStrategyControlConfig,
-  currentValue: string,
-  onChange: (value: string) => void
-): HTMLDivElement => {
-  const container = document.createElement('div')
-  const label = createLabel(config.label, id)
-  const select = createSelectElement(id, config.options)
-
-  select.value = currentValue
-  select.addEventListener('change', (e) =>
-    onChange((e.target as HTMLSelectElement).value)
-  )
-
-  container.append(label, select)
-  return container
+  const group = document.createElement('div')
+  group.className = 'button-group'
+  group.role = 'group'
+  group.append(...buttons)
+  return createRow(id, label, group)
 }

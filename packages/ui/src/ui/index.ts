@@ -2,6 +2,7 @@ import { MidiPlayer } from 'player'
 import { Playlist } from '../playlist'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
+import { initSettingsPanel } from './settingsPanel'
 import { initSidebar } from './sidebar'
 import { initSongEditor } from './songEditor'
 import { initStrategyControl } from './strategyControl'
@@ -18,6 +19,7 @@ export function initUi(
   initProgressBar(player)
   initSidebar(playlist)
   initSongEditor()
+  initSettingsPanel()
   initPlaybackController(player)
   initStrategyControl(player)
   initTextAnnouncer(player)

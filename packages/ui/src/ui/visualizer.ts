@@ -194,20 +194,20 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
 
   const view = createSavedChoice(
     'visualizer-view',
-    '📈',
-    { combined: 'Combined', overlay: 'Overlay', grid: 'Grid' },
+    'View',
+    { combined: 'combined', overlay: 'overlay', grid: 'grid' },
     'combined'
   )
   const palette = createSavedChoice(
     'visualizer-palette',
-    '🎨',
-    { blue: 'Blue', neon: 'Neon' },
+    'Colors',
+    { blue: 'blue', neon: 'neon' },
     'blue'
   )
   const motion = createSavedChoice(
     'visualizer-motion',
-    '🌊',
-    { flowing: 'Flowing', steady: 'Steady' },
+    'Motion',
+    { flowing: 'flowing', steady: 'steady' },
     'flowing'
   )
 
@@ -239,7 +239,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   }
 
   document
-    .getElementById('strategy-controls')!
+    .getElementById('visual-settings')!
     .append(view.control, palette.control, motion.control)
   display.append(canvas)
   draw()

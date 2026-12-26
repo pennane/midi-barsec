@@ -11,14 +11,18 @@
     <button id="sidebar-toggle" aria-label="Songs">
       <svg class="icon" viewBox="0 0 12 12"><path d="M0 1h12v2H0zM0 5h12v2H0zM0 9h12v2H0z" /></svg>
     </button>
-    <div id="settings">
+    <div id="top-bar">
       <h1>midi-barsec</h1>
       <label class="add-songs">
         + Add songs
         <input type="file" id="song-input" accept=".mid,.midi" multiple />
       </label>
-      <div id="strategy-controls"></div>
     </div>
+    <button id="settings-toggle">Settings</button>
+    <aside id="settings" aria-label="Settings">
+      <section id="sound-settings"><h2>Sound</h2></section>
+      <section id="visual-settings"><h2>Visuals</h2></section>
+    </aside>
     <aside id="sidebar" aria-label="Songs">
       <header>
         <h2>Songs</h2>

@@ -1,5 +1,5 @@
 import { Instruments, MidiPlayer, MidiPlayerStrategies } from 'player'
-import { createOption } from './lib'
+import { createDropdown, createOption } from './lib'
 import { UiStrategyControlDefinition, UiStrategyOption } from './models'
 
 const formatInstrumentName = (name: string): string => {
@@ -89,8 +89,9 @@ const getInstrumentsValue = (strategies: MidiPlayerStrategies): string => {
 }
 
 export const instrumentsStrategy: UiStrategyControlDefinition = {
+  createControl: createDropdown,
   config: {
-    label: '🎹',
+    label: 'Instruments',
     options: createInstrumentOptions()
   },
   handler: updateInstrumentsStrategy,

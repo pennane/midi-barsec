@@ -1,27 +1,27 @@
 import { MidiPlayer } from 'player'
+import { createSavedControl } from '../savedChoice'
 import { controllersStrategy } from './controllers'
 import { instrumentsStrategy } from './instruments'
-import { createControl } from './lib'
 import { percussionStrategy } from './percussion'
 
 const strategies = {
-  percussion: percussionStrategy,
   instruments: instrumentsStrategy,
+  percussion: percussionStrategy,
   controllers: controllersStrategy
 } as const
 
 export function initStrategyControl(player: MidiPlayer): void {
-  const container = document.getElementById('strategy-controls')!
-  const currentStrategies = player.currentStrategies()
+  const defaults = player.currentStrategies()
 
-  const controls = Object.entries(strategies).map(([type, strategy]) => {
-    return createControl(
+  const controls = Object.entries(strategies).map(([type, strategy]) =>
+    createSavedControl(
+      strategy.createControl,
       `${type}-strategy`,
       strategy.config,
-      strategy.getValue(currentStrategies),
+      strategy.getValue(defaults),
       (value) => strategy.handler(player, value)
     )
-  })
+  )
 
-  container.append(...controls)
+  document.getElementById('sound-settings')!.append(...controls)
 }

@@ -1,5 +1,5 @@
 import { MidiPlayer, MidiPlayerStrategies } from 'player'
-import { createOption } from './lib'
+import { createButtonGroup, createOption } from './lib'
 import { UiStrategyControlDefinition } from './models'
 
 const updatePercussionStrategy = (player: MidiPlayer, value: string): void => {
@@ -12,11 +12,12 @@ const getPercussionValue = (strategies: MidiPlayerStrategies): string => {
 }
 
 export const percussionStrategy: UiStrategyControlDefinition = {
+  createControl: createButtonGroup,
   config: {
-    label: '🥁',
+    label: 'Drums',
     options: [
-      createOption('enabled', 'Enabled'),
-      createOption('disabled', 'Disabled')
+      createOption('enabled', 'on'),
+      createOption('disabled', 'off')
     ] as const
   },
   handler: updatePercussionStrategy,

@@ -1,17 +1,21 @@
+const VOLUME = 'volume'
+
 /** Louder than this, the loudest songs would clip */
 const MAX_VOLUME = 2.5
 
 export function initVolumeControl(volumeGain: GainNode): void {
-  const volumeSlider = document.getElementById(
-    'volume-slider'
-  )! as HTMLInputElement
+  const slider = document.getElementById('volume-slider') as HTMLInputElement
+  const applySlider = () => {
+    volumeGain.gain.value = (Number(slider.value) / 100) * MAX_VOLUME
+  }
 
-  volumeSlider.value = String((volumeGain.gain.value / MAX_VOLUME) * 100)
+  slider.value =
+    localStorage.getItem(VOLUME) ??
+    String((volumeGain.gain.value / MAX_VOLUME) * 100)
+  applySlider()
 
-  volumeSlider.addEventListener('input', (event) => {
-    const target = event.target as HTMLInputElement
-    const volume = parseInt(target.value) / 100
-
-    volumeGain.gain.value = volume * MAX_VOLUME
+  slider.addEventListener('input', () => {
+    localStorage.setItem(VOLUME, slider.value)
+    applySlider()
   })
 }

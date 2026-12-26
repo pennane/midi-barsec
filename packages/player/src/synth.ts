@@ -24,8 +24,6 @@ type FilterConfig = {
 
 type SynthConfig = {
   oscillatorType: OscillatorType
-  /** One wave is played for each */
-  detuneCents?: number[]
   filter?: FilterConfig
   amp?: AmpConfig
   envelope: EnvelopeConfig
@@ -57,7 +55,6 @@ const createClosingFilter = (
 export const createSynth = (config: SynthConfig): Instrument => {
   const {
     oscillatorType,
-    detuneCents = [0],
     filter,
     amp,
     envelope: {
@@ -74,7 +71,7 @@ export const createSynth = (config: SynthConfig): Instrument => {
     playNote(ctx, channel, { noteNumber, velocity }) {
       const baseFrequency = Util.midiNoteToFrequency(noteNumber)
       const gain = ctx.audioContext.createGain()
-      const finalVelocity = (velocity * gainMultiplier) / detuneCents.length
+      const finalVelocity = velocity * gainMultiplier
 
       gain.gain.setValueAtTime(initialGain * finalVelocity, ctx.scheduledTime)
 
@@ -100,23 +97,19 @@ export const createSynth = (config: SynthConfig): Instrument => {
         ? createClosingFilter(ctx, gain, baseFrequency, filter)
         : gain
 
-      const oscillators = detuneCents.map((cents) => {
-        const oscillator = ctx.audioContext.createOscillator()
-        oscillator.type = oscillatorType
-        oscillator.detune.value = cents
-        oscillator.frequency.setValueAtTime(
-          baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
-          ctx.scheduledTime
-        )
+      const oscillator = ctx.audioContext.createOscillator()
+      oscillator.type = oscillatorType
+      oscillator.frequency.setValueAtTime(
+        baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
+        ctx.scheduledTime
+      )
 
-        channel.vibratoCents.connect(oscillator.detune)
-        oscillator.connect(input)
-        oscillator.start(ctx.scheduledTime)
-        return oscillator
-      })
+      channel.vibratoCents.connect(oscillator.detune)
+      oscillator.connect(input)
+      oscillator.start(ctx.scheduledTime)
 
       const note: Note = {
-        oscillators,
+        oscillators: [oscillator],
         gain,
         releaseGain,
         baseFrequency,

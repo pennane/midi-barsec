@@ -7,10 +7,9 @@ const { DistortionGuitar, OverdrivenGuitar } =
 
 const guitar = createSynth({
   oscillatorType: 'sawtooth',
-  detuneCents: [-6, 6],
   filter: { startHarmonic: 100, endHarmonic: 50, closeSeconds: 0.6 },
   envelope: { attack: 0.003, decay: 0.15, sustainLevel: 0.6, release: 0.15 },
-  gainMultiplier: 1.7
+  gainMultiplier: 1.3
 })
 
 const overdrivenGuitar = createSynth({
@@ -29,10 +28,9 @@ const distortionGuitar = createSynth({
 
 const bass = createSynth({
   oscillatorType: 'sawtooth',
-  detuneCents: [-4, 4],
   filter: { startHarmonic: 100, endHarmonic: 50, closeSeconds: 0.4 },
   envelope: { attack: 0.002, decay: 0.1, sustainLevel: 0.9, release: 0.15 },
-  gainMultiplier: 1.6
+  gainMultiplier: 1.2
 })
 
 export const richInstrumentForProgramNumber = (

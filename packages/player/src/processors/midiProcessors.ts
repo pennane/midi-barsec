@@ -1,8 +1,9 @@
-import { Spec, Util } from 'parser'
+import { Spec } from 'parser'
 
 import { MAX_VIBRATO_CENTS } from '../constants'
 import { Channel, EventProcessor, Note, PlaybackContext } from '../models'
-import { getOrCreateChannel } from './lib'
+import { bendMultiplier } from '../pitchBend'
+import { getOrCreateChannel, NO_PARAMETER } from './lib'
 
 /** Bends the notes already sounding, and any played after */
 const setPitchBend = (
@@ -12,16 +13,30 @@ const setPitchBend = (
 ) => {
   channel.pitchBend = pitchBend
 
-  const bendMultiplier = Util.pitchBendToMultiplier(pitchBend)
+  const multiplier = bendMultiplier(channel)
 
   for (const note of channel.notes.values()) {
     for (const oscillator of note.pitched) {
       oscillator.frequency.setValueAtTime(
-        note.baseFrequency * bendMultiplier,
+        note.baseFrequency * multiplier,
         ctx.scheduledTime
       )
     }
   }
+}
+
+/** The only registered parameter we support, others are ignored */
+const setPitchBendRange = (
+  ctx: PlaybackContext,
+  channel: Channel,
+  range: Channel['pitchBendRange']
+) => {
+  const { msb, lsb } = channel.registeredParameter
+  const isPitchBendRange = msb === 0 && lsb === 0
+  if (!isPitchBendRange) return
+
+  channel.pitchBendRange = range
+  setPitchBend(ctx, channel, channel.pitchBend)
 }
 
 /** Squared, as half the wave still sounds much louder than half as loud */
@@ -163,7 +178,36 @@ export const controllerProcessors = {
     channel.vibratoCents.gain.setValueAtTime(0, ctx.scheduledTime)
     if (channel.pressure > 0) setPressure(ctx, channel, 0)
     channel.expression = 1
+    channel.registeredParameter = NO_PARAMETER
     updateLoudness(ctx, channel)
+  },
+  [Spec.MidiControllerChange.RegisteredParameterMSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    const msb = event.data2 ?? 0
+    channel.registeredParameter = { ...channel.registeredParameter, msb }
+  },
+  [Spec.MidiControllerChange.RegisteredParameterLSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    const lsb = event.data2 ?? 0
+    channel.registeredParameter = { ...channel.registeredParameter, lsb }
+  },
+  [Spec.MidiControllerChange.NonRegisteredParameterMSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    channel.registeredParameter = NO_PARAMETER
+  },
+  [Spec.MidiControllerChange.NonRegisteredParameterLSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    channel.registeredParameter = NO_PARAMETER
+  },
+  [Spec.MidiControllerChange.DataEntryMSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    const semitones = event.data2 ?? 0
+    setPitchBendRange(ctx, channel, { ...channel.pitchBendRange, semitones })
+  },
+  [Spec.MidiControllerChange.DataEntryLSB]: (ctx, event) => {
+    const channel = getOrCreateChannel(ctx, event.channel)
+    const cents = event.data2 ?? 0
+    setPitchBendRange(ctx, channel, { ...channel.pitchBendRange, cents })
   },
   [Spec.MidiControllerChange.AllNotesOff]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)

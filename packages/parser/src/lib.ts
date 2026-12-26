@@ -69,7 +69,7 @@ export function calculateMidiDuration(
   return totalTime
 }
 
-export function pitchBendToMultiplier(pitchBend: number, range = 2) {
+export function pitchBendToMultiplier(pitchBend: number, range: number) {
   const bend = pitchBend / 8192 // -1 to +1
   const semitoneOffset = bend * range
   return Math.pow(2, semitoneOffset / 12)

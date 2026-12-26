@@ -3,6 +3,8 @@ import { instruments, instrumentsForProgramNumber } from '../instruments'
 import { Channel, Instrument, PlaybackContext, SoundStyle } from '../models'
 import { soundOf, SOUNDS } from '../sounds'
 
+export const NO_PARAMETER = { msb: 127, lsb: 127 }
+
 const instrumentHandler = (channelIndex: number) => {
   const defaultInstrument = instruments.basic.default()
   let programInstruments: Record<SoundStyle, Instrument> = {
@@ -48,6 +50,8 @@ export function getOrCreateChannel(
     amps: new Map(),
     pedalDown: false,
     pitchBend: 0,
+    pitchBendRange: { semitones: 2, cents: 0 },
+    registeredParameter: NO_PARAMETER,
     expression: 1,
     volume: 1,
     pressure: 0

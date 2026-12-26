@@ -99,6 +99,10 @@ export type Channel = {
   volume: number
   /** -8192–8191, center 0 */
   pitchBend: number
+  /** How far a full bend goes */
+  pitchBendRange: { semitones: number; cents: number }
+  /** The setting that the next data entry changes */
+  registeredParameter: { msb: number; lsb: number }
   /** 0.0–1.0 */
   expression: number
   /** 0.0–1.0 */

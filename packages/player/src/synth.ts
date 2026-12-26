@@ -1,6 +1,7 @@
 import { Util } from 'parser'
 import { AmpConfig, getOrCreateAmp } from './amp'
 import { Instrument, Note, PlaybackContext } from './models'
+import { bendMultiplier } from './pitchBend'
 import { releaseNote } from './releaseNote'
 
 const MIDDLE_C = 60
@@ -244,7 +245,7 @@ export const createSynth = ({
         const oscillator = ctx.audioContext.createOscillator()
         setWave(ctx.audioContext, oscillator)
         oscillator.frequency.setValueAtTime(
-          baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
+          baseFrequency * bendMultiplier(channel),
           ctx.scheduledTime
         )
         oscillator.detune.setValueAtTime(cents, ctx.scheduledTime)

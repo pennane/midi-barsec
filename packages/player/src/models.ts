@@ -73,6 +73,7 @@ export type Instrument = {
 export type Channel = {
   gain: GainNode
   panner: StereoPannerNode
+  vibratoCents: GainNode
   instrument: (ctx: PlaybackContext) => Instrument
   updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => void
   notes: Map<number, Note>
@@ -81,8 +82,6 @@ export type Channel = {
   volume: number
   /** -8192–8191, center 0 */
   pitchBend: number
-  /** 0.0–1.0) */
-  modulation: number
   /** 0.0–1.0 */
   expression: number
   /** 0.0–1.0 */
@@ -93,6 +92,7 @@ export type PlaybackContext = {
   strategies: MidiPlayerStrategies
   audioContext: AudioContext
   gainNode: GainNode
+  vibrato: OscillatorNode
   channels: Map<number, Channel>
   eventIterator: Iterator<Spec.MTrkEvent, void, void>
   division: number

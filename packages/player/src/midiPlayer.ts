@@ -105,7 +105,10 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   private stop(position: number) {
     this.stopAllNotes()
-    if (this.state.playbackContext) this.state.playbackContext.stopped = true
+    if (this.state.playbackContext) {
+      this.state.playbackContext.stopped = true
+      this.state.playbackContext.vibrato.stop()
+    }
     this.state = stopPlayback(this.state, position)
   }
 

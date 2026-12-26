@@ -59,6 +59,7 @@ const createGenericInstrument = (config: InstrumentConfig): Instrument => {
         ctx.scheduledTime
       )
 
+      channel.vibratoCents.connect(oscillator.detune)
       oscillator.connect(gain)
       gain.connect(channel.panner)
       oscillator.start(ctx.scheduledTime)

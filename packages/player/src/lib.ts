@@ -1,5 +1,5 @@
 import { MidiParser, Spec, Util } from 'parser'
-import { DEFAULT_TEMPO } from './constants'
+import { DEFAULT_TEMPO, VIBRATO_HZ } from './constants'
 import { processEvent } from './eventProcessors'
 
 import {
@@ -78,10 +78,14 @@ function createPlaybackContext(
   const now = audioContext.currentTime
   const startingSeconds = position * midi.duration()
 
+  const vibrato = new OscillatorNode(audioContext, { frequency: VIBRATO_HZ })
+  vibrato.start()
+
   const ctx: PlaybackContext = {
     strategies,
     audioContext,
     gainNode,
+    vibrato,
     division,
     tickDuration: Util.calculateTickDuration(DEFAULT_TEMPO, division),
     scheduledTime: now,

@@ -9,6 +9,7 @@ import { PlaybackContext } from '../src/models'
  */
 const createFakeParam = (value: number) => ({
   value,
+  inputs: [] as FakeNode[],
   setValueAtTime(value: number) {
     this.value = value
   },
@@ -23,10 +24,15 @@ const createFakeParam = (value: number) => ({
 const createFakeNode = () => ({
   gain: createFakeParam(1),
   frequency: createFakeParam(0),
+  detune: createFakeParam(0),
   pan: createFakeParam(0),
   output: undefined as unknown,
-  connect(destination: unknown) {
-    this.output = destination
+  connect(destination: object) {
+    if ('inputs' in destination) {
+      ;(destination.inputs as unknown[]).push(this)
+    } else {
+      this.output = destination
+    }
   },
   /** A disconnected node is not heard */
   disconnect() {
@@ -42,15 +48,22 @@ const createFakeNode = () => ({
   }
 })
 
-type FakeNode = ReturnType<typeof createFakeNode>
+type FakeNode = {
+  gain: { value: number }
+  detune: { inputs: FakeNode[] }
+  output: unknown
+}
 
 /** How loud a sound is after every gain between it and the output */
 export const loudnessOf = (node: FakeNode): number =>
   node.gain.value * (node.output ? loudnessOf(node.output as FakeNode) : 1)
 
+export const vibratoCentsOf = (oscillator: FakeNode): number =>
+  oscillator.detune.inputs[0]?.gain.value ?? 0
+
 /** Created oscillators are collected in order */
 const createFakeAudio = () => {
-  const oscillators: FakeNode[] = []
+  const oscillators: ReturnType<typeof createFakeNode>[] = []
 
   const audioContext = {
     currentTime: 0,
@@ -81,6 +94,7 @@ export const createTestContext = () => {
     },
     audioContext,
     gainNode,
+    vibrato: createFakeNode(),
     channels: new Map(),
     scheduledTime: 0
   } as unknown as PlaybackContext
@@ -106,6 +120,10 @@ export const createTestPlayer = async (...song: SongEvent[]) => {
       connect() {}
     }
   )
+
+  vi.stubGlobal('OscillatorNode', function () {
+    return createFakeNode()
+  })
 
   const division = 500 // makes one tick a millisecond at the default tempo
   function* reader() {

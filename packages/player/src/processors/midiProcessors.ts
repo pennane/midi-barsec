@@ -1,5 +1,6 @@
 import { Spec, Util } from 'parser'
 
+import { MAX_VIBRATO_CENTS } from '../constants'
 import { Channel, EventProcessor, Note, PlaybackContext } from '../models'
 import { getOrCreateChannel } from './lib'
 
@@ -107,6 +108,15 @@ export const voiceMessageProcessors = {
 } as const satisfies Record<string, EventProcessor<Spec.MidiChannelMessage>>
 
 export const controllerProcessors = {
+  [Spec.MidiControllerChange.ModulationWheelMSB]: (ctx, event) => {
+    if (event.data2 === undefined) return
+    const channel = getOrCreateChannel(ctx, event.channel)
+
+    channel.vibratoCents.gain.setValueAtTime(
+      (event.data2 / 127) * MAX_VIBRATO_CENTS,
+      ctx.scheduledTime
+    )
+  },
   [Spec.MidiControllerChange.ChannelVolumeMSB]: (ctx, event) => {
     if (event.data2 === undefined) return
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -141,6 +151,7 @@ export const controllerProcessors = {
 
     liftSustainPedal(ctx, channel)
     setPitchBend(ctx, channel, 0)
+    channel.vibratoCents.gain.setValueAtTime(0, ctx.scheduledTime)
     if (channel.pressure > 0) setPressure(ctx, channel, 0)
     channel.expression = 1
     channel.gain.gain.setValueAtTime(

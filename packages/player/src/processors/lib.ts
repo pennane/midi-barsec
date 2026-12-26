@@ -32,14 +32,18 @@ export function getOrCreateChannel(
   panner.connect(gain)
   gain.connect(ctx.gainNode)
 
+  const vibratoCents = ctx.audioContext.createGain()
+  vibratoCents.gain.value = 0
+  ctx.vibrato.connect(vibratoCents)
+
   channel = {
     gain,
     panner,
+    vibratoCents,
     ...instrumentHandler(),
     notes: new Map(),
     pedalDown: false,
     pitchBend: 0,
-    modulation: 0,
     expression: 1,
     volume: 1,
     pressure: 0

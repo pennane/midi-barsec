@@ -239,8 +239,8 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   }
 
   document
-    .getElementById('volume-control')!
-    .before(view.control, palette.control, motion.control)
+    .getElementById('strategy-controls')!
+    .append(view.control, palette.control, motion.control)
   display.append(canvas)
   draw()
 }

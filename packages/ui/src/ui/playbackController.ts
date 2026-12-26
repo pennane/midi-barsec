@@ -9,6 +9,13 @@ async function toggle(player: MidiPlayer): Promise<void> {
 }
 
 export function initPlaybackController(player: MidiPlayer): void {
+  const playButton = document.getElementById('play')!
+  playButton.addEventListener('click', () => toggle(player))
+  player.addEventListener('progressUpdate', ({ isPlaying }) => {
+    playButton.classList.toggle('playing', isPlaying)
+    playButton.ariaLabel = isPlaying ? 'Pause' : 'Play'
+  })
+
   document
     .getElementById('display')!
     .addEventListener('click', () => toggle(player))

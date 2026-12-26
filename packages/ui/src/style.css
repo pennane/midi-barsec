@@ -119,12 +119,16 @@ input[type='range']::-moz-range-thumb:hover {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: sans-serif;
-  font-size: 0.9rem;
+  margin-left: 0.5rem;
 }
 
-#volume-control label {
-  white-space: nowrap;
+#play .icon {
+  width: 1rem;
+}
+
+#play:not(.playing) .pause-shape,
+#play.playing .play-shape {
+  display: none;
 }
 
 #strategy-controls {
@@ -151,7 +155,6 @@ h2,
 button,
 label,
 small,
-footer,
 .song-name,
 .toast,
 #time-display > span {
@@ -426,8 +429,8 @@ canvas.grid {
   color: rgb(from var(--foreground) r g b / 0.8);
   align-items: center;
   gap: 0.5rem;
-  width: min(90vw, 400px);
-  margin-top: auto;
+  width: min(90vw, 560px);
+  margin: auto 0 2rem;
 }
 
 #time-display > span {
@@ -479,12 +482,4 @@ canvas.grid {
     opacity: 0;
     transform: translateY(-50px);
   }
-}
-
-footer {
-  font-family: system-ui;
-  font-size: 0.75rem;
-  color: rgb(from var(--text-primary) r g b / 0.5);
-  padding: 2rem;
-  padding-top: 0;
 }

@@ -363,11 +363,14 @@ li:hover > .song-action,
 canvas {
   border-radius: 0.25rem;
   width: 25vmin;
-  height: 25vmin;
-  image-rendering: pixelated;
+  aspect-ratio: var(--aspect-ratio);
   cursor: pointer;
   filter: drop-shadow(2px 4px 100px rgb(from var(--foreground) r g b / 0.2));
   mix-blend-mode: exclusion;
+}
+
+canvas.grid {
+  width: min(90vw, 65svh * var(--aspect-ratio));
 }
 
 #controls {

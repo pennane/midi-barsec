@@ -4,9 +4,11 @@ import { Spec } from '.'
 const MIDI_NOTE_A4 = 69
 const MIDI_NOTE_A4_FREQUENCY = 440
 const MICROSECONDS_IN_SECOND = 1_000_000
-const DEFAULT_TEMPO = 500_000
+export const DEFAULT_TEMPO = 500_000
 
-function isTempoEvent(event: Spec.MidiTrackEvent): event is Spec.MetaEvent {
+export function isTempoEvent(
+  event: Spec.MidiTrackEvent
+): event is Spec.MetaEvent {
   return (
     event.type === Spec.EventType.Meta &&
     event.metaType === Spec.MetaEventType.SetTempo

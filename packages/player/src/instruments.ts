@@ -4,7 +4,7 @@ import { richInstrumentForProgramNumber } from './richInstruments'
 import { createSynth } from './synth'
 
 export const silent = createSynth({
-  oscillatorType: 'triangle',
+  wave: 'triangle',
   envelope: {},
   gainMultiplier: 0
 })
@@ -13,34 +13,34 @@ export const instruments = {
   basic: {
     default: () =>
       createSynth({
-        oscillatorType: 'sine',
+        wave: 'sine',
         envelope: {}
       }),
     sine: () =>
       createSynth({
-        oscillatorType: 'sine',
+        wave: 'sine',
         envelope: {}
       }),
     triangle: () =>
       createSynth({
-        oscillatorType: 'triangle',
+        wave: 'triangle',
         envelope: {}
       }),
     sawtooth: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {}
       }),
     square: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {}
       })
   },
   groups: {
     piano: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.1,
@@ -50,7 +50,7 @@ export const instruments = {
       }),
     chromaticPercussion: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,
@@ -60,7 +60,7 @@ export const instruments = {
       }),
     organ: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {
           attack: 0.005,
           decay: 0.1,
@@ -71,7 +71,7 @@ export const instruments = {
       }),
     guitar: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {
           attack: 0.003,
           decay: 0.15,
@@ -81,7 +81,7 @@ export const instruments = {
       }),
     bass: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,
@@ -91,7 +91,7 @@ export const instruments = {
       }),
     strings: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {
           attack: 0.01,
           decay: 0.2,
@@ -102,7 +102,7 @@ export const instruments = {
       }),
     ensemble: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {
           attack: 0.01,
           decay: 0.1,
@@ -113,7 +113,7 @@ export const instruments = {
       }),
     brass: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.01,
           decay: 0.1,
@@ -123,7 +123,7 @@ export const instruments = {
       }),
     reed: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.01,
           decay: 0.1,
@@ -134,7 +134,7 @@ export const instruments = {
       }),
     pipe: () =>
       createSynth({
-        oscillatorType: 'triangle',
+        wave: 'triangle',
         envelope: {
           attack: 0.01,
           decay: 0.1,
@@ -145,7 +145,7 @@ export const instruments = {
       }),
     synthLead: () =>
       createSynth({
-        oscillatorType: 'sawtooth',
+        wave: 'sawtooth',
         envelope: {
           attack: 0.002,
           decay: 0.05,
@@ -156,7 +156,7 @@ export const instruments = {
       }),
     synthPad: () =>
       createSynth({
-        oscillatorType: 'triangle',
+        wave: 'triangle',
         envelope: {
           attack: 0.01,
           decay: 0.1,
@@ -167,7 +167,7 @@ export const instruments = {
       }),
     synthEffects: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.15,
@@ -178,7 +178,7 @@ export const instruments = {
       }),
     ethnic: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.005,
           decay: 0.2,
@@ -189,7 +189,7 @@ export const instruments = {
       }),
     percussive: () =>
       createSynth({
-        oscillatorType: 'triangle',
+        wave: 'triangle',
         envelope: {
           attack: 0.002,
           decay: 0.3,
@@ -200,7 +200,7 @@ export const instruments = {
       }),
     soundEffects: () =>
       createSynth({
-        oscillatorType: 'square',
+        wave: 'square',
         envelope: {
           attack: 0.002,
           decay: 0.1,

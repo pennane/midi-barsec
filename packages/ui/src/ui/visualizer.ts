@@ -1,4 +1,4 @@
-import { MidiPlayer } from 'player'
+import { DRUM_GROUPS, MidiPlayer } from 'player'
 import { createSavedChoice } from './savedChoice'
 import { isSilent, peakOf, pickSteadyPart } from './steadyWave'
 
@@ -48,17 +48,18 @@ const createWave = (
   }
 }
 
-const createChannelWave = (output: AudioNode, channel: number): Wave => {
+const createOutputWave = (output: AudioNode, color: string): Wave => {
   const analyser = output.context.createAnalyser()
   output.connect(analyser)
-  const hue = (channel * HUE_STEP_DEGREES) % 360
-  return createWave(
-    analyser,
-    `oklch(0.75 0.17 ${hue})`,
-    SILENT_CHANNEL_OPACITY,
-    CHANNEL_ZOOM
-  )
+  return createWave(analyser, color, SILENT_CHANNEL_OPACITY, CHANNEL_ZOOM)
 }
+
+const channelColor = (channel: number): string =>
+  `oklch(0.75 0.17 ${(channel * HUE_STEP_DEGREES) % 360})`
+
+/** Shades of one color, so the drums look like one kit */
+const drumColor = (index: number): string =>
+  `oklch(${0.95 - index * 0.07} 0.05 85)`
 
 /** Matches the screen's own pixels to stay sharp, but draws in CSS pixels */
 const clearCanvas = (aspectRatio: number) => {
@@ -136,7 +137,23 @@ const drawGrid = (waves: Wave[]) => {
 
 export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   const combinedWave = createWave(analyser, COMBINED_COLOR, 1, 1)
-  const channelWaves = player.channelOutputs.map(createChannelWave)
+  const channelWaves = player.outputs.channels.map((output, channel) =>
+    createOutputWave(output, channelColor(channel))
+  )
+  const drumWaves = new Map(
+    DRUM_GROUPS.map((group, i) => [
+      group,
+      createOutputWave(player.outputs.drums[group], drumColor(i))
+    ])
+  )
+
+  const usedWaves = (): Wave[] => {
+    const { channels, drums } = player.usedOutputs()
+    return [
+      ...channels.map((channel) => channelWaves[channel]),
+      ...drums.map((group) => drumWaves.get(group)!)
+    ]
+  }
 
   const view = createSavedChoice(
     'visualizer-view',
@@ -152,10 +169,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   )
 
   const draw = () => {
-    const waves =
-      view.current() === 'combined'
-        ? [combinedWave]
-        : player.channelsWithNotes().map((channel) => channelWaves[channel])
+    const waves = view.current() === 'combined' ? [combinedWave] : usedWaves()
     const isGrid = view.current() === 'grid'
 
     for (const wave of waves) updateWave(wave, motion.current() === 'steady')

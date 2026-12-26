@@ -2,6 +2,7 @@ import { Spec, Util } from 'parser'
 import { vi } from 'vitest'
 import { createPlayer } from '../src'
 import { PlaybackContext } from '../src/models'
+import { createOutputs } from '../src/outputs'
 
 /**
  * Remembers the last value set, ignoring when it was scheduled.
@@ -103,7 +104,11 @@ export const createTestContext = () => {
       controllers: { type: 'enabled' }
     },
     audioContext,
-    channelOutputs: Array.from({ length: 16 }, () => gainNode),
+    outputs: createOutputs(
+      audioContext as unknown as AudioContext,
+      gainNode as unknown as GainNode
+    ),
+    drumBuses: new Map(),
     vibrato: createFakeNode(),
     channels: new Map(),
     scheduledTime: 0

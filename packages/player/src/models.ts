@@ -1,6 +1,8 @@
 import { MidiParser, Spec } from 'parser'
 import { AmpConfig } from './amp'
 import { Subscriber } from './eventEmitter'
+import { Outputs, UsedOutputs } from './outputs'
+import { DrumGroup } from './processors/percussion/drumGroups'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {
@@ -39,9 +41,9 @@ export type MidiPlayer = {
   load: (midi: MidiParser) => Promise<MidiPlayer>
   updateStrategies: (strategies: Partial<MidiPlayerStrategies>) => void
   currentStrategies(): MidiPlayerStrategies
-  /** One for each MIDI channel, the same for every song */
-  channelOutputs: readonly GainNode[]
-  channelsWithNotes(): readonly number[]
+  outputs: Outputs
+  /** The ones the loaded song plays something on */
+  usedOutputs(): UsedOutputs
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {
@@ -91,7 +93,8 @@ export type Channel = {
 export type PlaybackContext = {
   strategies: MidiPlayerStrategies
   audioContext: AudioContext
-  channelOutputs: readonly GainNode[]
+  outputs: Outputs
+  drumBuses: Map<DrumGroup, GainNode>
   vibrato: OscillatorNode
   channels: Map<number, Channel>
   eventIterator: Iterator<Spec.MTrkEvent, void, void>
@@ -109,7 +112,7 @@ export type PlaybackContext = {
 
 export type PlayerState = {
   midi: MidiParser
-  channelsWithNotes: readonly number[]
+  usedOutputs: UsedOutputs
   playbackContext: PlaybackContext | null
   isPlaying: boolean
   pausedPosition: number

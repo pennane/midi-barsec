@@ -1,4 +1,5 @@
 import { Spec } from 'parser'
+import { DRUM_CHANNEL } from './constants'
 
 export function isMidiEvent(
   event: Spec.MidiTrackEvent
@@ -98,8 +99,8 @@ export function isProgramChangeEvent(
 
 export function isPercussionEvent(
   event: Spec.MidiTrackEvent
-): event is Spec.MidiChannelMessage & { channel: 9 } {
-  return isMidiEvent(event) && event.channel === 9
+): event is Spec.MidiChannelMessage & { channel: typeof DRUM_CHANNEL } {
+  return isMidiEvent(event) && event.channel === DRUM_CHANNEL
 }
 
 export function isTempoEvent(

@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { EventProcessor } from '../../models'
-import { getOrCreateChannel } from '../lib'
+import { drumGroupOf, getOrCreateDrumBus } from './drumGroups'
 import { DRUM_KIT } from './drumKit'
 import { playDrum } from './playDrum'
 
@@ -11,17 +11,17 @@ export const percussionProcessors = {
   noteOn: (ctx, event) => {
     if (ctx.strategies.percussion.type === 'disabled') return
 
-    const drum = DRUM_KIT[event.data1 as Spec.GeneralMidiInstrument.Percussion]
+    const drumNumber = event.data1 as Spec.GeneralMidiInstrument.Percussion
+    const drum = DRUM_KIT[drumNumber]
     if (!drum) {
       console.info('unhandled drum', event.data1)
       return
     }
 
-    const channel = getOrCreateChannel(ctx, event.channel)
     const velocity = (event.data2 ?? 127) / 127
     playDrum(
       ctx,
-      channel.panner,
+      getOrCreateDrumBus(ctx, event.channel, drumGroupOf(drumNumber)),
       velocity * drum.volume * PERCUSSION_BOOST,
       drum
     )

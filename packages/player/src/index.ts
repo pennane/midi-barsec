@@ -7,4 +7,5 @@ export type {
   MidiPlayerStrategies,
   SoundStyle
 } from './models'
+export { DRUM_GROUPS } from './processors/percussion/drumGroups'
 export * from './typeGuards'

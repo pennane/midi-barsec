@@ -16,6 +16,7 @@ const A4 = 69
 const B4 = 71
 const DRUM_CHANNEL = 9
 const BASS_DRUM = 36
+const HI_HAT = 42
 const half = 64 / 127
 
 test('a finished song stops, and plays again from the start', async () => {
@@ -63,7 +64,7 @@ test('a channel keeps its output when playback restarts', async () => {
     [0, noteOn(A4, 1)],
     [500, endOfTrack()]
   )
-  player.channelOutputs[0].gain.value = 0
+  player.outputs.channels[0].gain.value = 0
 
   await player.play()
   player.seek(0)
@@ -71,6 +72,19 @@ test('a channel keeps its output when playback restarts', async () => {
   const [muted, audible] = oscillators.slice(-2).map(loudnessOf)
   expect(muted).toBe(0)
   expect(audible).toBeGreaterThan(0)
+})
+
+test('only the channels and drums played in the song are used', async () => {
+  const { player } = await createTestPlayer(
+    [0, noteOn(HI_HAT, DRUM_CHANNEL)],
+    [0, noteOn(BASS_DRUM, DRUM_CHANNEL)],
+    [0, noteOn(A4, 3)]
+  )
+
+  expect(player.usedOutputs()).toEqual({
+    channels: [3],
+    drums: ['kick', 'hiHat']
+  })
 })
 
 test('after seeking, notes come at the right time with earlier settings applied', async () => {

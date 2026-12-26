@@ -1,4 +1,4 @@
-import { channelsWithNotes, MidiParser, Spec, Util } from 'parser'
+import { MidiParser, Spec, Util } from 'parser'
 import { DEFAULT_TEMPO, VIBRATO_HZ } from './constants'
 import { processEvent } from './eventProcessors'
 
@@ -9,6 +9,7 @@ import {
   PlaybackContext,
   PlayerState
 } from './models'
+import { findUsedOutputs, Outputs } from './outputs'
 import {
   isEffectiveNoteOff,
   isEffectiveNoteOn,
@@ -61,7 +62,7 @@ function createPlaybackContext(
   midi: MidiParser,
   position: number,
   audioContext: AudioContext,
-  channelOutputs: readonly GainNode[],
+  outputs: Outputs,
   strategies: MidiPlayerStrategies,
   emit: <T extends MidiPlayerEventType>(
     type: T,
@@ -84,12 +85,13 @@ function createPlaybackContext(
   const ctx: PlaybackContext = {
     strategies,
     audioContext,
-    channelOutputs,
+    outputs,
     vibrato,
     division,
     tickDuration: Util.calculateTickDuration(DEFAULT_TEMPO, division),
     scheduledTime: now,
     channels: new Map(),
+    drumBuses: new Map(),
     eventIterator: midi.reader()[Symbol.iterator](),
     startTime: now - startingSeconds,
     stopped: false,
@@ -103,7 +105,7 @@ export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
   return {
     ...state,
     midi: midi,
-    channelsWithNotes: channelsWithNotes(midi),
+    usedOutputs: findUsedOutputs(midi),
     playbackContext: null,
     pausedPosition: 0,
     isPlaying: false
@@ -121,7 +123,7 @@ export function stopPlayback(
 export function startPlayback(
   state: PlayerState,
   audioContext: AudioContext,
-  channelOutputs: readonly GainNode[],
+  outputs: Outputs,
   strategies: MidiPlayerStrategies,
   emit: <T extends MidiPlayerEventType>(
     type: T,
@@ -135,7 +137,7 @@ export function startPlayback(
       state.midi,
       state.pausedPosition,
       audioContext,
-      channelOutputs,
+      outputs,
       strategies,
       emit
     )

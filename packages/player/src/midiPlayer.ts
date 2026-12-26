@@ -1,6 +1,6 @@
 import { MidiParser } from 'parser'
 import { startClock } from './clock'
-import { CHANNEL_COUNT, SCHEDULE_AHEAD_TIME } from './constants'
+import { SCHEDULE_AHEAD_TIME } from './constants'
 import { processEvent } from './eventProcessors'
 
 import { Emitter } from './eventEmitter'
@@ -16,11 +16,12 @@ import {
   MidiPlayerStrategies,
   PlayerState
 } from './models'
+import { createOutputs, Outputs } from './outputs'
 
 function createInitialState(): PlayerState {
   return {
     midi: null as unknown as MidiParser,
-    channelsWithNotes: [],
+    usedOutputs: { channels: [], drums: [] },
     playbackContext: null,
     isPlaying: false,
     pausedPosition: 0
@@ -36,7 +37,7 @@ const defaultStrategies: MidiPlayerStrategies = {
 class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private state: PlayerState
   private readonly audioContext: AudioContext
-  readonly channelOutputs: readonly GainNode[]
+  readonly outputs: Outputs
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
@@ -47,11 +48,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   ) {
     super()
     this.audioContext = audioContext
-    this.channelOutputs = Array.from({ length: CHANNEL_COUNT }, () => {
-      const output = audioContext.createGain()
-      output.connect(gainNode)
-      return output
-    })
+    this.outputs = createOutputs(audioContext, gainNode)
     this.state = createInitialState()
     this.strategies = strategies
   }
@@ -103,7 +100,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.state = startPlayback(
       this.state,
       this.audioContext,
-      this.channelOutputs,
+      this.outputs,
       this.strategies,
       this.emit.bind(this)
     )
@@ -124,6 +121,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     if (!this.state.playbackContext) return
     for (const channel of this.state.playbackContext.channels.values()) {
       channel.gain.disconnect()
+    }
+    for (const bus of this.state.playbackContext.drumBuses.values()) {
+      bus.disconnect()
     }
   }
 
@@ -183,8 +183,8 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     return this.strategies
   }
 
-  channelsWithNotes() {
-    return this.state.channelsWithNotes
+  usedOutputs() {
+    return this.state.usedOutputs
   }
 
   position() {

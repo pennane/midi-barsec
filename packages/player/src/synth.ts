@@ -33,13 +33,9 @@ type SynthConfig = {
   gainMultiplier?: number
 }
 
-/** A filter moving slowly near the highest frequency gets extremely loud in Firefox */
-const canFilter = (
-  { audioContext }: PlaybackContext,
-  baseFrequency: number,
-  { startHarmonic }: FilterConfig
-): boolean =>
-  baseFrequency * startHarmonic < 0.9 * (audioContext.sampleRate / 2)
+/** Firefox makes a moving filter extremely loud above this */
+const highestFilterHz = ({ audioContext }: PlaybackContext): number =>
+  audioContext.sampleRate / 4
 
 /** Starts bright and gets duller, like a plucked string */
 const createClosingFilter = (
@@ -51,7 +47,7 @@ const createClosingFilter = (
   const filter = ctx.audioContext.createBiquadFilter()
   filter.type = 'lowpass'
   filter.frequency.setValueAtTime(
-    baseFrequency * startHarmonic,
+    Math.min(baseFrequency * startHarmonic, highestFilterHz(ctx)),
     ctx.scheduledTime
   )
   filter.frequency.exponentialRampToValueAtTime(
@@ -112,7 +108,7 @@ export const createSynth = (config: SynthConfig): Instrument => {
       )
 
       const input =
-        filter && canFilter(ctx, baseFrequency, filter)
+        filter && baseFrequency * filter.endHarmonic < highestFilterHz(ctx)
           ? createClosingFilter(ctx, gain, baseFrequency, filter)
           : gain
 

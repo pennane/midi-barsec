@@ -30,6 +30,17 @@
       </header>
       <ul id="song-list"></ul>
     </aside>
+    <dialog id="song-editor" aria-label="Edit song">
+      <form method="dialog">
+        <label for="song-name-input">Name</label>
+        <input id="song-name-input" autocomplete="off" required />
+        <small id="song-file-name"></small>
+        <div>
+          <button type="button" id="song-editor-cancel">Cancel</button>
+          <button>Save</button>
+        </div>
+      </form>
+    </dialog>
     <div id="display"></div>
     <div id="time-display">
       <button id="previous" aria-label="Previous song">

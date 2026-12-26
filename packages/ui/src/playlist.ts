@@ -1,6 +1,12 @@
 import { createMidiParser, readSongDetails } from 'parser'
 import { MidiPlayer } from 'player'
-import { addSong, listSongs, removeSong, Song } from './songStorage'
+import {
+  addSong,
+  listSongs,
+  removeSong,
+  Song,
+  updateSong
+} from './songStorage'
 
 const LAST_SONG_ID = 'lastSongId'
 const NEAR_START_SECONDS = 3
@@ -27,13 +33,22 @@ export class Playlist {
     if (song) await this.select(song)
   }
 
-  async add(name: string, file: ArrayBuffer): Promise<void> {
-    if (this.songs.some((song) => isSameFile(song.file, file))) return
+  findDuplicate(file: ArrayBuffer): Song | undefined {
+    return this.songs.find((song) => isSameFile(song.file, file))
+  }
 
+  async add(fileName: string, file: ArrayBuffer): Promise<void> {
     const details = readSongDetails(createMidiParser(file))
     if (details.channelCount === 0) throw new Error('The song has no notes')
 
-    this.songs.push(await addSong({ name, details, file }))
+    const name = fileName.replace(/\.midi?$/i, '')
+    this.songs.push(await addSong({ name, fileName, details, file }))
+    this.onChange()
+  }
+
+  async rename(song: Song, name: string): Promise<void> {
+    await updateSong({ ...song, name })
+    song.name = name
     this.onChange()
   }
 

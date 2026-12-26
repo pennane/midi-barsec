@@ -3,6 +3,7 @@ import { Playlist } from '../playlist'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
 import { initSidebar } from './sidebar'
+import { initSongEditor } from './songEditor'
 import { initStrategyControl } from './strategyControl'
 import { initTextAnnouncer } from './textAnnouncer'
 import { initVisualizer } from './visualizer'
@@ -16,6 +17,7 @@ export function initUi(
 ) {
   initProgressBar(player)
   initSidebar(playlist)
+  initSongEditor()
   initPlaybackController(player)
   initStrategyControl(player)
   initTextAnnouncer(player)

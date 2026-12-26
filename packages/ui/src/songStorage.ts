@@ -2,6 +2,7 @@ import { SongDetails } from 'parser'
 
 export type NewSong = {
   name: string
+  fileName: string
   details: SongDetails
   file: ArrayBuffer
 }
@@ -50,6 +51,11 @@ export const addSong = async (newSong: NewSong): Promise<Song> => {
   const song = { ...newSong, addedAtMs: Date.now() }
   const id = await toPromise(store.add(song))
   return { ...song, id: id as number }
+}
+
+export const updateSong = async (song: Song): Promise<void> => {
+  const store = await openSongs('readwrite')
+  await toPromise(store.put(song))
 }
 
 export const removeSong = async (id: number): Promise<void> => {

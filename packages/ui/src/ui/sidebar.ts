@@ -1,6 +1,7 @@
 import { Playlist } from '../playlist'
 import { Song } from '../songStorage'
 import { formatTime } from './progressBar'
+import { openSongEditor } from './songEditor'
 import { showToast } from './textAnnouncer'
 
 const SIDEBAR_OPEN = 'sidebarOpen'
@@ -22,8 +23,10 @@ async function addFiles(playlist: Playlist, files: File[]): Promise<void> {
   if (files.length > 0) setOpen(true)
   for (const file of files) {
     try {
-      const name = file.name.replace(/\.midi?$/i, '')
-      await playlist.add(name, await file.arrayBuffer())
+      const buffer = await file.arrayBuffer()
+      const duplicate = playlist.findDuplicate(buffer)
+      if (duplicate) showToast(`Already in the list: ${duplicate.name}`)
+      else await playlist.add(file.name, buffer)
     } catch (error) {
       console.error(error)
       showToast(`Could not add ${file.name}`)
@@ -51,15 +54,21 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
   playButton.append(name, details)
   playButton.addEventListener('click', () => void playlist.play(song))
 
+  const editButton = document.createElement('button')
+  editButton.className = 'song-action'
+  editButton.textContent = '✎'
+  editButton.ariaLabel = `Edit ${song.name}`
+  editButton.addEventListener('click', () => openSongEditor(playlist, song))
+
   const removeButton = document.createElement('button')
-  removeButton.className = 'song-remove'
+  removeButton.className = 'song-action'
   removeButton.textContent = '✕'
   removeButton.ariaLabel = `Remove ${song.name}`
   removeButton.addEventListener('click', () => void playlist.remove(song))
 
   const row = document.createElement('li')
   row.classList.toggle('current', song.id === playlist.current?.id)
-  row.append(playButton, removeButton)
+  row.append(playButton, editButton, removeButton)
   return row
 }
 

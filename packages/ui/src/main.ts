@@ -42,7 +42,7 @@ async function start(): Promise<void> {
   try {
     await playlist.restore()
     if (playlist.songs.length === 0) {
-      await playlist.add('chaozfantasy', defaultMidiFile)
+      await playlist.add('chaozfantasy.mid', defaultMidiFile)
       await playlist.restore()
     }
   } catch (error) {

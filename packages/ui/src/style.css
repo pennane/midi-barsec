@@ -298,20 +298,60 @@ button:focus-visible,
   white-space: nowrap;
 }
 
-.song-remove {
-  padding: 0.5rem 0.75rem;
+.song-action {
+  padding: 0.75rem 0.5rem;
   opacity: 0;
 }
 
-li:hover > .song-remove,
-.song-remove:focus-visible {
+li:hover > .song-action,
+.song-action:focus-visible {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .song-remove {
+  .song-action {
     opacity: 0.6;
   }
+}
+
+#song-editor {
+  width: min(85vw, 20rem);
+  padding: 1.25rem;
+  background: var(--bg-primary);
+  border: 1px solid rgb(from var(--foreground) r g b / 0.3);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+}
+
+#song-editor::backdrop {
+  background: rgb(from var(--shadow) r g b / 0.5);
+}
+
+#song-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#song-editor input {
+  padding: 0.5rem;
+  cursor: text;
+}
+
+#song-editor small {
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+
+#song-editor form > div {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+}
+
+#song-editor button {
+  padding: 0.5rem;
 }
 
 /* Main Content */

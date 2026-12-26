@@ -27,7 +27,10 @@ const createFakeNode = () => ({
     this.output = destination
   },
   start() {},
-  stop() {}
+  stopped: false,
+  stop() {
+    this.stopped = true
+  }
 })
 
 type FakeNode = ReturnType<typeof createFakeNode>
@@ -73,6 +76,14 @@ export const noteOn = (
   channel,
   data1: noteNumber,
   data2: 127
+})
+
+export const noteOff = (noteNumber: number): Spec.MidiChannelMessage => ({
+  type: Spec.EventType.Midi,
+  messageType: Spec.MidiChannelVoiceMessageType.NoteOff,
+  channel: 0,
+  data1: noteNumber,
+  data2: 0
 })
 
 export const controlChange = (

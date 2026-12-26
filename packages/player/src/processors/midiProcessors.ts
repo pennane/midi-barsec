@@ -21,6 +21,16 @@ const setPitchBend = (
   }
 }
 
+const liftSustainPedal = (ctx: PlaybackContext, channel: Channel) => {
+  channel.sustain = false
+
+  for (const note of channel.notes.values()) {
+    if (note.sustained) {
+      channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
+    }
+  }
+}
+
 export const voiceMessageProcessors = {
   noteOn: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -108,22 +118,17 @@ export const controllerProcessors = {
     const isDown = event.data2 >= 64
     const channel = getOrCreateChannel(ctx, event.channel)
 
-    channel.sustain = isDown
-    if (isDown) return
-
-    for (const note of channel.notes.values()) {
-      if (note.sustained) {
-        channel
-          .instrument(ctx)
-          .stopNote(ctx, channel, note, { reapplied: false })
-      }
+    if (isDown) {
+      channel.sustain = true
+    } else {
+      liftSustainPedal(ctx, channel)
     }
   },
   [Spec.MidiControllerChange.ResetAllControllers]: (ctx, event): void => {
     const channel = ctx.channels.get(event.channel)
     if (!channel) return
 
-    channel.sustain = false
+    liftSustainPedal(ctx, channel)
     setPitchBend(ctx, channel, 0)
     channel.expression = 1
     channel.gain.gain.setValueAtTime(

@@ -459,7 +459,7 @@ canvas.grid {
   cursor: none;
 }
 
-.idle :is(#top-bar, #time-display, #parts span) {
+.idle :is(#top-bar, #time-display, .names-on-hover span) {
   opacity: 0;
 }
 

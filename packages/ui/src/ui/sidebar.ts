@@ -9,6 +9,8 @@ const sidebarToggle = document.getElementById('sidebar-toggle')!
 const songInput = document.getElementById('song-input') as HTMLInputElement
 const previousButton = document.getElementById('previous')!
 const nextButton = document.getElementById('next') as HTMLButtonElement
+const currentTitle = document.getElementById('current-title')!
+const currentArtist = document.getElementById('current-artist')!
 
 function setOpen(open: boolean): void {
   sidebar.classList.toggle('open', open)
@@ -34,6 +36,8 @@ async function addFiles(playlist: Playlist, files: File[]): Promise<void> {
 function render(playlist: Playlist): void {
   renderSongList(playlist)
   nextButton.disabled = !playlist.neighbor(1)
+  currentTitle.textContent = playlist.current?.title ?? ''
+  currentArtist.textContent = playlist.current?.artist ?? ''
 }
 
 export function initSidebar(playlist: Playlist): void {

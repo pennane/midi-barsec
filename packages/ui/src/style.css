@@ -565,6 +565,24 @@ label.part-name::after {
   display: none;
 }
 
+/* Lies in the empty space under the bar */
+#current-song {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 50%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--background);
+  font-size: 0.8125rem;
+  transform: translateX(-50%);
+}
+
+#current-artist {
+  opacity: 0.6;
+}
+
 #progress-bar {
   flex: 1;
   height: 2rem;

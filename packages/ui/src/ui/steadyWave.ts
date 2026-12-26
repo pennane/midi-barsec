@@ -35,6 +35,19 @@ export const pickSteadyPart = (
   return best
 }
 
+/** Keeps high notes from being drawn as a solid block */
+export const firstCycles = (
+  samples: Float32Array,
+  maxCycles: number
+): Float32Array => {
+  let cycles = 0
+  for (let i = 1; i < samples.length; i++) {
+    const isNewCycle = samples[i - 1] < 0 && samples[i] >= 0
+    if (isNewCycle && ++cycles === maxCycles) return samples.subarray(0, i)
+  }
+  return samples
+}
+
 export const peakOf = (samples: Float32Array): number =>
   samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0)
 

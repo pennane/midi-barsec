@@ -137,6 +137,10 @@ input[type='range']::-moz-range-thumb:hover {
   gap: 0.5rem;
 }
 
+#instruments-strategy {
+  max-width: 6.5rem;
+}
+
 #strategy-controls label {
   white-space: nowrap;
   font-size: 0.8rem;

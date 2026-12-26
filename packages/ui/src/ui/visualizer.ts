@@ -1,6 +1,7 @@
 import { DRUM_GROUPS, MidiPlayer } from 'player'
+import { PALETTES } from './palettes'
 import { createSavedChoice } from './savedChoice'
-import { isSilent, peakOf, pickSteadyPart } from './steadyWave'
+import { firstCycles, isSilent, peakOf, pickSteadyPart } from './steadyWave'
 
 /** Looking further back would find steadier waves, but show old notes */
 const SAMPLE_COUNT = 2048
@@ -10,19 +11,22 @@ const FADE_PER_FRAME = 0.03
 const CHANNEL_ZOOM = 1.6
 const ZOOM_RECOVERY_PER_FRAME = 0.02
 const GRID_GAP = 16
-const COMBINED_COLOR = '#006aff'
-/** Keeps neighboring channels far apart on the color wheel */
-const HUE_STEP_DEGREES = 137.5
+const MAX_GRID_CYCLES = 10
+/** Compared to the instruments */
+const DRUM_ROW_HEIGHT = 0.6
 
-type Wave = {
-  analyser: AnalyserNode
-  color: string
-  drawnSamples: Float32Array
-  opacity: number
+type WaveStyle = {
+  lineWidth: number
   silentOpacity: number
-  zoom: number
   maxZoom: number
 }
+type Wave = WaveStyle & {
+  analyser: AnalyserNode
+  drawnSamples: Float32Array
+  opacity: number
+  zoom: number
+}
+type PaintedWave = { wave: Wave; color: string }
 type Area = { x: number; y: number; width: number; height: number }
 
 const display = document.getElementById('display')!
@@ -30,36 +34,32 @@ const canvas = document.createElement('canvas')
 const ctx = canvas.getContext('2d')!
 const samples = new Float32Array(SAMPLE_COUNT)
 
-const createWave = (
-  analyser: AnalyserNode,
-  color: string,
-  silentOpacity: number,
-  maxZoom: number
-): Wave => {
+const createWave = (analyser: AnalyserNode, style: WaveStyle): Wave => {
   analyser.fftSize = SAMPLE_COUNT
   return {
+    ...style,
     analyser,
-    color,
     drawnSamples: new Float32Array(DRAWN_SAMPLE_COUNT),
-    opacity: silentOpacity,
-    silentOpacity,
-    zoom: maxZoom,
-    maxZoom
+    opacity: style.silentOpacity,
+    zoom: style.maxZoom
   }
 }
 
-const createOutputWave = (output: AudioNode, color: string): Wave => {
+const createOutputWave = (
+  output: AudioNode,
+  lineWidth: number
+): Wave => {
   const analyser = output.context.createAnalyser()
   output.connect(analyser)
-  return createWave(analyser, color, SILENT_CHANNEL_OPACITY, CHANNEL_ZOOM)
+  return createWave(analyser, {
+    lineWidth,
+    silentOpacity: SILENT_CHANNEL_OPACITY,
+    maxZoom: CHANNEL_ZOOM
+  })
 }
 
-const channelColor = (channel: number): string =>
-  `oklch(0.75 0.17 ${(channel * HUE_STEP_DEGREES) % 360})`
-
-/** Shades of one color, so the drums look like one kit */
-const drumColor = (index: number): string =>
-  `oklch(${0.95 - index * 0.07} 0.05 85)`
+const paint = (waves: Wave[], colors: readonly string[]): PaintedWave[] =>
+  waves.map((wave, i) => ({ wave, color: colors[i % colors.length] }))
 
 /** Matches the screen's own pixels to stay sharp, but draws in CSS pixels */
 const clearCanvas = (aspectRatio: number) => {
@@ -96,70 +96,113 @@ const updateWave = (wave: Wave, isSteady: boolean) => {
     : 1
 }
 
-const drawWave = (wave: Wave, { x, y, width, height }: Area) => {
+const drawWave = (
+  { lineWidth, opacity, zoom }: Wave,
+  samples: Float32Array,
+  color: string,
+  { x, y, width, height }: Area
+) => {
   ctx.beginPath()
-  ctx.lineWidth = 2
+  ctx.lineWidth = lineWidth
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = wave.color
-  ctx.globalAlpha = wave.opacity
-  wave.drawnSamples.forEach((sample, i) => {
+  ctx.strokeStyle = color
+  ctx.globalAlpha = opacity
+  samples.forEach((sample, i) => {
     ctx.lineTo(
-      x + (i / DRAWN_SAMPLE_COUNT) * width,
-      y + (0.5 + (sample * wave.zoom) / 2) * height
+      x + (i / samples.length) * width,
+      y + (0.5 + (sample * zoom) / 2) * height
     )
   })
   ctx.stroke()
 }
 
-const drawTogether = (waves: Wave[]) => {
+const drawOverlay = (waves: PaintedWave[]) => {
   const area = clearCanvas(1)
-  for (const wave of waves) drawWave(wave, { x: 0, y: 0, ...area })
+  for (const { wave, color } of waves) {
+    drawWave(wave, wave.drawnSamples, color, { x: 0, y: 0, ...area })
+  }
 }
 
-const drawGrid = (waves: Wave[]) => {
-  const columns = Math.max(1, Math.ceil(Math.sqrt(waves.length)))
-  const rows = Math.max(1, Math.ceil(waves.length / columns))
-  const area = clearCanvas(columns / rows)
-  const cellWidth = area.width / columns
-  const cellHeight = area.height / rows
+const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
+  const columns = Math.max(1, Math.ceil(Math.sqrt(instruments.length)))
+  const rows = Math.max(1, Math.ceil(instruments.length / columns))
+  const drumRows = drums.length > 0 ? DRUM_ROW_HEIGHT : 0
+  const area = clearCanvas(columns / (rows + drumRows))
+  const cellSize = area.width / columns
 
-  waves.forEach((wave, i) => {
-    const column = i % columns
+  const cellInCenteredRow = (
+    column: number,
+    columnCount: number,
+    y: number,
+    width: number,
+    height: number
+  ): Area => ({
+    x: (area.width - columnCount * width) / 2 + column * width + GRID_GAP / 2,
+    y: y + GRID_GAP / 2,
+    width: width - GRID_GAP,
+    height: height - GRID_GAP
+  })
+
+  instruments.forEach(({ wave, color }, i) => {
     const row = Math.floor(i / columns)
-    drawWave(wave, {
-      x: column * cellWidth + GRID_GAP / 2,
-      y: row * cellHeight + GRID_GAP / 2,
-      width: cellWidth - GRID_GAP,
-      height: cellHeight - GRID_GAP
-    })
+    drawWave(
+      wave,
+      firstCycles(wave.drawnSamples, MAX_GRID_CYCLES),
+      color,
+      cellInCenteredRow(
+        i % columns,
+        Math.min(columns, instruments.length - row * columns),
+        row * cellSize,
+        cellSize,
+        cellSize
+      )
+    )
+  })
+
+  const drumWidth = Math.min(cellSize, area.width / drums.length)
+  drums.forEach(({ wave, color }, i) => {
+    drawWave(
+      wave,
+      wave.drawnSamples,
+      color,
+      cellInCenteredRow(
+        i,
+        drums.length,
+        rows * cellSize,
+        drumWidth,
+        DRUM_ROW_HEIGHT * cellSize
+      )
+    )
   })
 }
 
 export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
-  const combinedWave = createWave(analyser, COMBINED_COLOR, 1, 1)
-  const channelWaves = player.outputs.channels.map((output, channel) =>
-    createOutputWave(output, channelColor(channel))
+  const combinedWave = createWave(analyser, {
+    lineWidth: 2,
+    silentOpacity: 1,
+    maxZoom: 1
+  })
+  const channelWaves = player.outputs.channels.map((output) =>
+    createOutputWave(output, 2)
   )
   const drumWaves = new Map(
-    DRUM_GROUPS.map((group, i) => [
+    DRUM_GROUPS.map((group) => [
       group,
-      createOutputWave(player.outputs.drums[group], drumColor(i))
+      createOutputWave(player.outputs.drums[group], 1)
     ])
   )
 
-  const usedWaves = (): Wave[] => {
-    const { channels, drums } = player.usedOutputs()
-    return [
-      ...channels.map((channel) => channelWaves[channel]),
-      ...drums.map((group) => drumWaves.get(group)!)
-    ]
-  }
-
   const view = createSavedChoice(
     'visualizer-view',
-    '🌈',
-    { combined: 'Combined', colors: 'Colors', grid: 'Grid' },
+    '📈',
+    { combined: 'Combined', overlay: 'Overlay', grid: 'Grid' },
     'combined'
+  )
+  const palette = createSavedChoice(
+    'visualizer-palette',
+    '🎨',
+    { blue: 'Blue', neon: 'Neon' },
+    'blue'
   )
   const motion = createSavedChoice(
     'visualizer-motion',
@@ -169,19 +212,35 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   )
 
   const draw = () => {
-    const waves = view.current() === 'combined' ? [combinedWave] : usedWaves()
-    const isGrid = view.current() === 'grid'
+    const used = player.usedOutputs()
+    const instruments = used.channels.map((channel) => channelWaves[channel])
+    const drums = used.drums.map((group) => drumWaves.get(group)!)
+    const isSteady = motion.current() === 'steady'
+    for (const wave of [combinedWave, ...instruments, ...drums]) {
+      updateWave(wave, isSteady)
+    }
 
-    for (const wave of waves) updateWave(wave, motion.current() === 'steady')
-    canvas.classList.toggle('grid', isGrid)
-    if (isGrid) drawGrid(waves)
-    else drawTogether(waves)
+    const colors = PALETTES[palette.current()]
+    const paintedInstruments = paint(instruments, colors.instruments)
+    const paintedDrums = paint(drums, [colors.drums])
+
+    canvas.classList.toggle('grid', view.current() === 'grid')
+    switch (view.current()) {
+      case 'combined':
+        drawOverlay(paint([combinedWave], colors.instruments))
+        break
+      case 'overlay':
+        drawOverlay([...paintedInstruments, ...paintedDrums])
+        break
+      case 'grid':
+        drawGrid(paintedInstruments, paintedDrums)
+    }
     requestAnimationFrame(draw)
   }
 
   document
     .getElementById('volume-control')!
-    .before(view.control, motion.control)
+    .before(view.control, palette.control, motion.control)
   display.append(canvas)
   draw()
 }

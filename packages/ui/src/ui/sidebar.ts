@@ -56,13 +56,13 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
 
   const editButton = document.createElement('button')
   editButton.className = 'song-action'
-  editButton.textContent = '✎'
+  editButton.textContent = 'rename'
   editButton.ariaLabel = `Edit ${song.name}`
   editButton.addEventListener('click', () => openSongEditor(playlist, song))
 
   const removeButton = document.createElement('button')
   removeButton.className = 'song-action'
-  removeButton.textContent = '✕'
+  removeButton.textContent = 'remove'
   removeButton.ariaLabel = `Remove ${song.name}`
   removeButton.addEventListener('click', () => void playlist.remove(song))
 

@@ -178,9 +178,9 @@ export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   [drum.SquareClick]: tick(1600),
   [drum.MetronomeClick]: tick(2400),
   [drum.HighQ]: {
-    volume: 0.4,
+    volume: 0.3,
     layers: [
-      { type: 'tone', wave: 'sine', hz: 3500, endHz: 500, decaySeconds: 0.12 }
+      { type: 'tone', wave: 'sine', hz: 2800, endHz: 1200, decaySeconds: 0.04 }
     ]
   },
 

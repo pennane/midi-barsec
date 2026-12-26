@@ -40,6 +40,7 @@ export type MidiPlayer = {
 
 export type Note = {
   gain: GainNode
+  releaseGain: GainNode
   oscillator: OscillatorNode
   noteNumber: number
   baseGain: number

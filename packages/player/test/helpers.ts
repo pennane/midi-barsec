@@ -10,14 +10,20 @@ import { PlaybackContext } from '../src/models'
 const createFakeParam = (value: number) => ({
   value,
   inputs: [] as FakeNode[],
-  setValueAtTime(value: number) {
+  lastChangeAt: 0,
+  fadeStartedAt: undefined as number | undefined,
+  setValueAtTime(value: number, time: number) {
     this.value = value
+    this.lastChangeAt = time
   },
-  linearRampToValueAtTime(value: number) {
+  /** Like in real audio, a ramp starts from the previous change */
+  linearRampToValueAtTime(value: number, time: number) {
+    if (value < this.value) this.fadeStartedAt = this.lastChangeAt
     this.value = Math.max(this.value, value)
+    this.lastChangeAt = time
   },
-  exponentialRampToValueAtTime(value: number) {
-    this.value = Math.max(this.value, value)
+  exponentialRampToValueAtTime(value: number, time: number) {
+    this.linearRampToValueAtTime(value, time)
   }
 })
 
@@ -49,7 +55,7 @@ const createFakeNode = () => ({
 })
 
 type FakeNode = {
-  gain: { value: number }
+  gain: { value: number; fadeStartedAt?: number }
   detune: { inputs: FakeNode[] }
   output: unknown
 }
@@ -57,6 +63,10 @@ type FakeNode = {
 /** How loud a sound is after every gain between it and the output */
 export const loudnessOf = (node: FakeNode): number =>
   node.gain.value * (node.output ? loudnessOf(node.output as FakeNode) : 1)
+
+export const fadeStartOf = (node: FakeNode): number | undefined =>
+  node.gain.fadeStartedAt ??
+  (node.output ? fadeStartOf(node.output as FakeNode) : undefined)
 
 export const vibratoCentsOf = (oscillator: FakeNode): number =>
   oscillator.detune.inputs[0]?.gain.value ?? 0
@@ -192,6 +202,15 @@ export const channelPressure = (pressure: number): Spec.MidiChannelMessage => ({
   messageType: Spec.MidiChannelVoiceMessageType.ChannelPressure,
   channel: 0,
   data1: pressure
+})
+
+export const programChange = (
+  program: Spec.GeneralMidiInstrument.Instrument
+): Spec.MidiChannelMessage => ({
+  type: Spec.EventType.Midi,
+  messageType: Spec.MidiChannelVoiceMessageType.ProgramChange,
+  channel: 0,
+  data1: program
 })
 
 export const endOfTrack = (): Spec.MetaEvent => ({

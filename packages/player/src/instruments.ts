@@ -1,6 +1,8 @@
 import { Spec, Util } from 'parser'
 import { Instrument, Note } from './models'
 
+const NEARLY_SILENT = 0.001
+
 type EnvelopeConfig = {
   attack?: number
   decay?: number
@@ -52,6 +54,7 @@ const createGenericInstrument = (config: InstrumentConfig): Instrument => {
         )
       }
 
+      const releaseGain = ctx.audioContext.createGain()
       const oscillator = ctx.audioContext.createOscillator()
       oscillator.type = oscillatorType
       oscillator.frequency.setValueAtTime(
@@ -61,12 +64,14 @@ const createGenericInstrument = (config: InstrumentConfig): Instrument => {
 
       channel.vibratoCents.connect(oscillator.detune)
       oscillator.connect(gain)
-      gain.connect(channel.panner)
+      gain.connect(releaseGain)
+      releaseGain.connect(channel.panner)
       oscillator.start(ctx.scheduledTime)
 
       const note: Note = {
         oscillator,
         gain,
+        releaseGain,
         baseFrequency,
         noteNumber,
         baseGain: finalVelocity,
@@ -75,16 +80,16 @@ const createGenericInstrument = (config: InstrumentConfig): Instrument => {
       return note
     },
     stopNote(ctx, channel, note, { reapplied }) {
+      let stopTime = ctx.scheduledTime
       if (release > 0 && !reapplied) {
-        note.gain.gain.cancelScheduledValues(ctx.scheduledTime)
-        note.gain.gain.linearRampToValueAtTime(
-          0.001,
-          ctx.scheduledTime + release
+        stopTime += release
+        note.releaseGain.gain.setValueAtTime(1, ctx.scheduledTime)
+        note.releaseGain.gain.exponentialRampToValueAtTime(
+          NEARLY_SILENT,
+          stopTime
         )
-        note.oscillator.stop(ctx.scheduledTime + release)
-      } else {
-        note.oscillator.stop(ctx.scheduledTime)
       }
+      note.oscillator.stop(stopTime)
       channel.notes.delete(note.noteNumber)
     }
   }

@@ -1,4 +1,4 @@
-import { MidiParser, Spec, Util } from 'parser'
+import { hasKaraokeText, MidiParser, Spec, Util } from 'parser'
 import { DEFAULT_TEMPO, VIBRATO_HZ } from './constants'
 import { processEvent } from './processors/eventProcessors'
 
@@ -60,6 +60,7 @@ function fastForward(ctx: PlaybackContext, seconds: number) {
 
 function createPlaybackContext(
   midi: MidiParser,
+  isKaraoke: boolean,
   position: number,
   audioContext: AudioContext,
   outputs: Outputs,
@@ -88,6 +89,7 @@ function createPlaybackContext(
     outputs,
     vibrato,
     division,
+    isKaraoke,
     tickDuration: Util.calculateTickDuration(DEFAULT_TEMPO, division),
     scheduledTime: now,
     channels: new Map(),
@@ -106,6 +108,7 @@ export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
     ...state,
     midi: midi,
     usedOutputs: findUsedOutputs(midi),
+    isKaraoke: hasKaraokeText(midi),
     playbackContext: null,
     pausedPosition: 0,
     isPlaying: false
@@ -135,6 +138,7 @@ export function startPlayback(
     isPlaying: true,
     playbackContext: createPlaybackContext(
       state.midi,
+      state.isKaraoke,
       state.pausedPosition,
       audioContext,
       outputs,

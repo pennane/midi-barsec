@@ -596,10 +596,15 @@ label.part-name::after {
 .toast {
   margin-top: 0.75rem;
   opacity: 0;
+  animation: toast 2.2s ease-out forwards;
 }
 
-.toast-show {
-  animation: toast 2.2s ease-out forwards;
+/* Starts at the same place however long it grows */
+.lyric-line {
+  width: min(24rem, 100vw - 2 * var(--edge));
+  margin-left: auto;
+  text-align: left;
+  animation-duration: 4s;
 }
 
 @keyframes toast {

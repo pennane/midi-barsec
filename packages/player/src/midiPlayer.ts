@@ -23,6 +23,7 @@ function createInitialState(): PlayerState {
   return {
     midi: null as unknown as MidiParser,
     usedOutputs: { channels: [], drums: [] },
+    isKaraoke: false,
     playbackContext: null,
     isPlaying: false,
     pausedPosition: 0
@@ -102,6 +103,10 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   private start() {
+    this.emit('announcement', {
+      type: 'lyrics',
+      parts: [{ type: 'lineBreak' }]
+    })
     this.state = startPlayback(
       this.state,
       this.audioContext,

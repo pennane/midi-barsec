@@ -1,4 +1,4 @@
-import { MidiParser, Spec } from 'parser'
+import { MidiParser, SongText, Spec } from 'parser'
 import { AmpConfig } from './sounds/amp'
 import { Subscriber } from './eventEmitter'
 import { Output, Outputs, UsedOutputs } from './outputs'
@@ -12,10 +12,7 @@ export type MidiPlayerEventMap = {
     currentTime: number
     isPlaying: boolean
   }
-  announcement: {
-    type: Spec.MetaEventType
-    text: string
-  }
+  announcement: SongText
   /** Sent when the note is queued, so usually before it is heard */
   noteQueued: {
     output: Output
@@ -122,6 +119,7 @@ export type PlaybackContext = {
   channels: Map<number, Channel>
   eventIterator: Iterator<Spec.MTrkEvent, void, void>
   division: number
+  isKaraoke: boolean
   tickDuration: number
   scheduledTime: number
   startTime: number
@@ -136,6 +134,7 @@ export type PlaybackContext = {
 export type PlayerState = {
   midi: MidiParser
   usedOutputs: UsedOutputs
+  isKaraoke: boolean
   playbackContext: PlaybackContext | null
   isPlaying: boolean
   pausedPosition: number

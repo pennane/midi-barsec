@@ -1,6 +1,7 @@
 import { MidiPlayer } from 'player'
 import { Playlist } from '../playlist'
 import { initIdleControls } from './idleControls'
+import { initPlayOrderButtons } from './playOrderButtons'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
 import { initSettingsPanel } from './settingsPanel'
@@ -21,6 +22,7 @@ export function initUi(
   initTheme()
   initProgressBar(player)
   initSidebar(playlist)
+  initPlayOrderButtons(playlist)
   initSongEditor()
   initSettingsPanel()
   initIdleControls(player)

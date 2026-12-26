@@ -1,5 +1,13 @@
 import { createMidiParser, readSongDetails } from 'parser'
 import { MidiPlayer, outputOf, Part, SoundChoice } from 'player'
+import {
+  insertAfterAtRandom,
+  moveAfter,
+  neighborOf,
+  parseRepeat,
+  Repeat,
+  shuffleFrom
+} from './playOrder'
 import { formatOrder, parseOrder, SongOrder, sortSongs } from './songOrder'
 import {
   addSong,
@@ -12,6 +20,8 @@ import { readFileName, SongTitle } from './songTitle'
 
 const LAST_SONG_ID = 'lastSongId'
 const SONG_ORDER = 'songOrder'
+const SHUFFLED = 'shuffled'
+const REPEAT = 'repeat'
 const NEAR_START_SECONDS = 3
 
 const isSameFile = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
@@ -24,10 +34,15 @@ export class Playlist {
   songs: Song[] = []
   current?: Song
   order = parseOrder(localStorage.getItem(SONG_ORDER))
+  repeat = parseRepeat(localStorage.getItem(REPEAT))
   onChange = () => {}
+  private shuffledSongs: Song[] | null = null
 
   constructor(private readonly player: MidiPlayer) {
-    player.addEventListener('ended', () => void this.next())
+    player.addEventListener('ended', () => {
+      if (this.repeat === 'one') void this.player.play()
+      else void this.next()
+    })
   }
 
   async restore(): Promise<void> {
@@ -35,6 +50,7 @@ export class Playlist {
     const lastSongId = Number(localStorage.getItem(LAST_SONG_ID))
     const song = this.songs.find(({ id }) => id === lastSongId) ?? this.songs[0]
     if (song) await this.select(song)
+    this.setShuffled(localStorage.getItem(SHUFFLED) === 'true')
   }
 
   sortedSongs(): Song[] {
@@ -47,6 +63,23 @@ export class Playlist {
     this.onChange()
   }
 
+  isShuffled(): boolean {
+    return this.shuffledSongs !== null
+  }
+
+  setShuffled(isShuffled: boolean): void {
+    this.shuffledSongs =
+      isShuffled && this.current ? shuffleFrom(this.current, this.songs) : null
+    localStorage.setItem(SHUFFLED, String(isShuffled))
+    this.onChange()
+  }
+
+  setRepeat(repeat: Repeat): void {
+    this.repeat = repeat
+    localStorage.setItem(REPEAT, repeat)
+    this.onChange()
+  }
+
   findDuplicate(file: ArrayBuffer): Song | undefined {
     return this.songs.find((song) => isSameFile(song.file, file))
   }
@@ -56,7 +89,15 @@ export class Playlist {
     if (details.channelCount === 0) throw new Error('The song has no notes')
 
     const newSong = { ...readFileName(fileName), fileName, details, file }
-    this.songs.push(await addSong(newSong))
+    const song = await addSong(newSong)
+    this.songs.push(song)
+    if (this.shuffledSongs) {
+      this.shuffledSongs = insertAfterAtRandom(
+        this.shuffledSongs,
+        this.current,
+        song
+      )
+    }
     this.onChange()
   }
 
@@ -90,18 +131,30 @@ export class Playlist {
 
     if (song === this.current) {
       const wasPlaying = this.player.isPlaying()
-      const replacement = this.neighbor(1) ?? this.neighbor(-1)
+      const replacement = [this.neighbor(1), this.neighbor(-1)].find(
+        (other) => other && other !== song
+      )
       this.player.pause()
       this.current = undefined
       if (replacement) await this.select(replacement)
       if (replacement && wasPlaying) await this.player.play()
     }
 
-    this.songs = this.songs.filter(({ id }) => id !== song.id)
+    const isKept = ({ id }: Song) => id !== song.id
+    this.songs = this.songs.filter(isKept)
+    this.shuffledSongs = this.shuffledSongs?.filter(isKept) ?? null
     this.onChange()
   }
 
-  async play(song: Song): Promise<void> {
+  /** In a shuffle, the songs still to come stay ahead */
+  async pick(song: Song): Promise<void> {
+    if (this.shuffledSongs) {
+      this.shuffledSongs = moveAfter(this.shuffledSongs, this.current, song)
+    }
+    await this.play(song)
+  }
+
+  private async play(song: Song): Promise<void> {
     await this.select(song)
     await this.player.play()
   }
@@ -119,9 +172,8 @@ export class Playlist {
   }
 
   neighbor(offset: 1 | -1): Song | undefined {
-    const songs = this.sortedSongs()
-    const index = songs.findIndex(({ id }) => id === this.current?.id)
-    return songs[index + offset]
+    const songs = this.shuffledSongs ?? this.sortedSongs()
+    return neighborOf(songs, this.current, offset, this.repeat)
   }
 
   private async select(song: Song): Promise<void> {

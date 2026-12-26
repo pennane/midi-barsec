@@ -68,6 +68,12 @@
   </dialog>
   <div id="display"></div>
   <div id="time-display">
+    <button id="shuffle" aria-label="Shuffle" title="Shuffle">
+      <svg class="icon" viewBox="0 0 14 12">
+        <path class="line" d="M0 3h2.5l5 6H11M0 9h2.5l1.6-1.9M5.9 4.9L7.5 3H11" />
+        <path d="M10.5.5v5L14 3zM10.5 6.5v5L14 9z" />
+      </svg>
+    </button>
     <button id="previous" aria-label="Previous song">
       <svg class="icon" viewBox="0 0 12 12">
         <path d="M0 1h2v10H0zM12 1v10L3 6z" />
@@ -82,6 +88,13 @@
     <button id="next" aria-label="Next song">
       <svg class="icon" viewBox="0 0 12 12">
         <path d="M10 1h2v10h-2zM0 1v10l9-5z" />
+      </svg>
+    </button>
+    <button id="repeat">
+      <svg class="icon" viewBox="0 0 14 12">
+        <path class="line" d="M1 6.5V2h9.5M13 5.5V10H3.5" />
+        <path d="M10 0v4l3-2zM4 8v4l-3-2z" />
+        <path class="line one" d="M5.75 5l1.5-.9V8.25" />
       </svg>
     </button>
     <span id="current-time">0:00</span>

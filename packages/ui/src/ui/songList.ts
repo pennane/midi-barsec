@@ -35,7 +35,7 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
     createText('song-artist', song.artist ?? ''),
     createText('song-time', formatTime(song.details.durationSeconds))
   )
-  playButton.addEventListener('click', () => void playlist.play(song))
+  playButton.addEventListener('click', () => void playlist.pick(song))
 
   const actions = document.createElement('div')
   actions.className = 'song-actions'

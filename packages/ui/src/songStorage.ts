@@ -1,0 +1,58 @@
+import { SongDetails } from 'parser'
+
+export type NewSong = {
+  name: string
+  details: SongDetails
+  file: ArrayBuffer
+}
+export type Song = NewSong & {
+  id: number
+  addedAtMs: number
+}
+
+const SONGS = 'songs'
+
+const toPromise = <T>(request: IDBRequest<T>): Promise<T> =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+
+const openDatabase = (): Promise<IDBDatabase> => {
+  const request = indexedDB.open('midi-barsec', 1)
+
+  request.onupgradeneeded = () => {
+    request.result.createObjectStore(SONGS, {
+      keyPath: 'id',
+      autoIncrement: true
+    })
+  }
+
+  return toPromise(request)
+}
+
+let database: Promise<IDBDatabase> | undefined
+
+const openSongs = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => {
+  database ??= openDatabase()
+  return (await database).transaction(SONGS, mode).objectStore(SONGS)
+}
+
+/** Oldest first */
+export const listSongs = async (): Promise<Song[]> => {
+  const store = await openSongs('readonly')
+  const songs: Song[] = await toPromise(store.getAll())
+  return songs.sort((a, b) => a.addedAtMs - b.addedAtMs)
+}
+
+export const addSong = async (newSong: NewSong): Promise<Song> => {
+  const store = await openSongs('readwrite')
+  const song = { ...newSong, addedAtMs: Date.now() }
+  const id = await toPromise(store.add(song))
+  return { ...song, id: id as number }
+}
+
+export const removeSong = async (id: number): Promise<void> => {
+  const store = await openSongs('readwrite')
+  await toPromise(store.delete(id))
+}

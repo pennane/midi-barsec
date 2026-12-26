@@ -1,9 +1,9 @@
 import { MidiParser, Spec } from 'parser'
-import { AmpConfig } from './amp'
+import { AmpConfig } from './sounds/amp'
 import { Subscriber } from './eventEmitter'
 import { Output, Outputs, UsedOutputs } from './outputs'
-import { DrumGroup } from './processors/percussion/drumGroups'
-import { ChannelSounds, SoundChoice } from './sounds'
+import { DrumGroup } from './drums/drumGroups'
+import { ChannelSounds, SoundChoice } from './sounds/sounds'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {

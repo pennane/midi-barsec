@@ -1,6 +1,6 @@
 import { Util } from 'parser'
 import { AmpConfig, getOrCreateAmp } from './amp'
-import { Instrument, Note, PlaybackContext } from './models'
+import { Instrument, Note, PlaybackContext } from '../models'
 import { bendMultiplier } from './pitchBend'
 import { releaseNote } from './releaseNote'
 

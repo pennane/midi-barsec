@@ -1,6 +1,6 @@
 import { MidiParser, Spec, Util } from 'parser'
 import { DEFAULT_TEMPO, VIBRATO_HZ } from './constants'
-import { processEvent } from './eventProcessors'
+import { processEvent } from './processors/eventProcessors'
 
 import {
   MidiPlayerEventMap,

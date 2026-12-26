@@ -7,8 +7,8 @@ export type {
   SoundStyle
 } from './models'
 export type { Output, UsedChannel, UsedOutputs } from './outputs'
-export type { DrumGroup } from './processors/percussion/drumGroups'
-export { DRUM_GROUPS } from './processors/percussion/drumGroups'
-export { isSoundName, soundOf, SOUNDS } from './sounds'
-export type { ChannelSounds, SoundChoice, SoundName } from './sounds'
+export type { DrumGroup } from './drums/drumGroups'
+export { DRUM_GROUPS } from './drums/drumGroups'
+export { isSoundName, soundOf, SOUNDS } from './sounds/sounds'
+export type { ChannelSounds, SoundChoice, SoundName } from './sounds/sounds'
 export * from './typeGuards'

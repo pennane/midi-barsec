@@ -2,8 +2,8 @@ import { Spec } from 'parser'
 
 import { MAX_VIBRATO_CENTS } from '../constants'
 import { Channel, EventProcessor, Note, PlaybackContext } from '../models'
-import { bendMultiplier } from '../pitchBend'
-import { getOrCreateChannel, NO_PARAMETER } from './lib'
+import { bendMultiplier } from '../sounds/pitchBend'
+import { getOrCreateChannel, NO_PARAMETER } from '../channel'
 
 /** Bends the notes already sounding, and any played after */
 const setPitchBend = (

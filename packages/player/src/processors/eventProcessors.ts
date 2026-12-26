@@ -10,15 +10,15 @@ import {
   isPercussionEvent,
   isPitchBendEvent,
   isProgramChangeEvent
-} from './typeGuards'
+} from '../typeGuards'
 
-import { EventProcessor, EventProcessorPredicate } from './models'
-import { metaProcessors } from './processors/metaProcessors'
+import { EventProcessor, EventProcessorPredicate } from '../models'
+import { metaProcessors } from './metaProcessors'
 import {
   controllerProcessors,
   voiceMessageProcessors
-} from './processors/midiProcessors'
-import { percussionProcessors } from './processors/percussion/percussionProcessors'
+} from './midiProcessors'
+import { percussionProcessors } from './percussionProcessors'
 
 function matchEvent<IN>(
   ...handlers: EventProcessorPredicate<IN, any>[]

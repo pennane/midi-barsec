@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { Instrument, PlaybackContext } from './models'
+import { Instrument, PlaybackContext } from '../models'
 import { startNoise } from './noise'
 import { releaseNote } from './releaseNote'
 

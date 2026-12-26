@@ -1,8 +1,8 @@
 import { Spec } from 'parser'
-import { EventProcessor } from '../../models'
-import { drumGroupOf, getOrCreateDrumBus } from './drumGroups'
-import { DRUM_KIT } from './drumKit'
-import { playDrum } from './playDrum'
+import { EventProcessor } from '../models'
+import { drumGroupOf, getOrCreateDrumBus } from '../drums/drumGroups'
+import { DRUM_KIT } from '../drums/drumKit'
+import { playDrum } from '../drums/playDrum'
 
 /** Drums are too quiet next to the instruments without this */
 const PERCUSSION_BOOST = 2

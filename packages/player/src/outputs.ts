@@ -3,7 +3,7 @@ import { CHANNEL_COUNT, DRUM_CHANNEL } from './constants'
 import {
   DrumGroup,
   drumGroupsWithNotes
-} from './processors/percussion/drumGroups'
+} from './drums/drumGroups'
 import { isEffectiveNoteOn, isProgramChangeEvent } from './typeGuards'
 
 /** The sound can be watched even while the gate keeps it from being heard */

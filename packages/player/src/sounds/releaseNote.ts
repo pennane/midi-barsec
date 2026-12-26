@@ -1,4 +1,4 @@
-import { Channel, Note, PlaybackContext } from './models'
+import { Channel, Note, PlaybackContext } from '../models'
 
 const NEARLY_SILENT = 0.001
 

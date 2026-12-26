@@ -1,7 +1,7 @@
 import { MidiParser } from 'parser'
-import { startClock } from './clock'
+import { startClock } from './clock/clock'
 import { CLICK_FREE_GATE_SECONDS, SCHEDULE_AHEAD_TIME } from './constants'
-import { processEvent } from './eventProcessors'
+import { processEvent } from './processors/eventProcessors'
 
 import { Emitter } from './eventEmitter'
 import {
@@ -9,7 +9,7 @@ import {
   loadMidi,
   startPlayback,
   stopPlayback
-} from './lib'
+} from './playback'
 import {
   MidiPlayer,
   MidiPlayerEventMap,
@@ -17,7 +17,7 @@ import {
   PlayerState
 } from './models'
 import { createOutputs, Output, Outputs } from './outputs'
-import { ChannelSounds } from './sounds'
+import { ChannelSounds } from './sounds/sounds'
 
 function createInitialState(): PlayerState {
   return {

@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { expect, test } from 'vitest'
-import { processEvent } from '../src/eventProcessors'
+import { processEvent } from '../src/processors/eventProcessors'
 import {
   createTestContext,
   createTestPlayer,

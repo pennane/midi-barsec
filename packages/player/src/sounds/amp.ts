@@ -1,4 +1,4 @@
-import { Channel, PlaybackContext } from './models'
+import { Channel, PlaybackContext } from '../models'
 
 const BITE_HZ = 2800
 

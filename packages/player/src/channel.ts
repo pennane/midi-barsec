@@ -1,7 +1,7 @@
 import { Spec } from 'parser'
-import { instruments, instrumentsForProgramNumber } from '../instruments'
-import { Channel, Instrument, PlaybackContext, SoundStyle } from '../models'
-import { soundOf, SOUNDS } from '../sounds'
+import { instruments, instrumentsForProgramNumber } from './sounds/instruments'
+import { Channel, Instrument, PlaybackContext, SoundStyle } from './models'
+import { soundOf, SOUNDS } from './sounds/sounds'
 
 export const NO_PARAMETER = { msb: 127, lsb: 127 }
 

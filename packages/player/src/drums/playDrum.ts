@@ -1,5 +1,5 @@
-import { PlaybackContext } from '../../models'
-import { startNoise } from '../../noise'
+import { PlaybackContext } from '../models'
+import { startNoise } from '../sounds/noise'
 import { Drum, Noise, Tone } from './drumKit'
 
 const NEARLY_SILENT = 0.001

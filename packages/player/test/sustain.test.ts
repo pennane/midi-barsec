@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { expect, test } from 'vitest'
-import { processEvent } from '../src/eventProcessors'
+import { processEvent } from '../src/processors/eventProcessors'
 import { controlChange, createTestContext, noteOff, noteOn } from './helpers'
 
 const { AllNotesOff, ResetAllControllers, SustainPedal } =

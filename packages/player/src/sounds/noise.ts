@@ -1,4 +1,4 @@
-import { PlaybackContext } from './models'
+import { PlaybackContext } from '../models'
 
 const NOISE_SECONDS = 2
 

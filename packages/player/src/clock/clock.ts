@@ -7,7 +7,7 @@ export async function startClock(
   onTick: () => void
 ): Promise<void> {
   await audioContext.audioWorklet.addModule(
-    new URL('./clockProcessor.js', import.meta.url)
+    new URL('./clockWorklet.js', import.meta.url)
   )
   const clock = new AudioWorkletNode(audioContext, 'clock')
   clock.port.onmessage = onTick

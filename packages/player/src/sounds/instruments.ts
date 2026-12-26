@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { Instrument, SoundStyle } from './models'
+import { Instrument, SoundStyle } from '../models'
 import { richInstrumentForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
 import { createSynth, SOLO, SynthConfig } from './synth'

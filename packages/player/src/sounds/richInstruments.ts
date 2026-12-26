@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { Instrument } from './models'
+import { Instrument } from '../models'
 import { createSynth, SOLO } from './synth'
 
 const {

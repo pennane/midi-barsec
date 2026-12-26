@@ -1,7 +1,7 @@
 import { MidiParser, Spec } from 'parser'
-import { PlaybackContext } from '../../models'
-import { isEffectiveNoteOn, isPercussionEvent } from '../../typeGuards'
-import { getOrCreateChannel } from '../lib'
+import { PlaybackContext } from '../models'
+import { isEffectiveNoteOn, isPercussionEvent } from '../typeGuards'
+import { getOrCreateChannel } from '../channel'
 import { DRUM_KIT } from './drumKit'
 
 const drum = Spec.GeneralMidiInstrument.Percussion

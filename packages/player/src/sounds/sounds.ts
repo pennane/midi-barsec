@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { instruments, instrumentsForProgramNumber } from './instruments'
-import { Instrument, MidiPlayerStrategies, SoundStyle } from './models'
+import { Instrument, MidiPlayerStrategies, SoundStyle } from '../models'
 
 const program = Spec.GeneralMidiInstrument.Instrument
 

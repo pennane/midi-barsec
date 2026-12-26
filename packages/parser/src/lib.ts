@@ -115,3 +115,16 @@ export function readUint24BE(view: DataView, offset: number): number {
     view.getUint8(offset + 2)
   )
 }
+
+/**
+ * Decodes the text of a meta event.
+ * Tries UTF-8 first, which other encodings rarely pass as by accident, then
+ * the spec's default (RP-026), the Western "ANSI" set known as windows-1252.
+ */
+export function decodeText(data: DataView): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data)
+  } catch {
+    return new TextDecoder('windows-1252').decode(data)
+  }
+}

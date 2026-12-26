@@ -3,7 +3,7 @@ import { Spec, Util } from 'parser'
 import { EventProcessor } from '../models'
 
 const announceMessage: EventProcessor<Spec.MetaEvent> = (ctx, event) => {
-  const text = new TextDecoder().decode(event.data)
+  const text = Util.decodeText(event.data)
   const currentTime = ctx.audioContext.currentTime
   const delaySeconds = Math.max(0, ctx.scheduledTime - currentTime)
   const delayMs = delaySeconds * 1000

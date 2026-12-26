@@ -1,6 +1,7 @@
 import { Spec } from 'parser'
 
 export type Tone = {
+  type: 'tone'
   wave: OscillatorType
   hz: number
   endHz: number
@@ -8,52 +9,59 @@ export type Tone = {
 }
 
 export type Noise = {
+  type: 'noise'
   filter: BiquadFilterType
   hz: number
   decaySeconds: number
 }
 
-/** A drum is a tone, some noise, or both */
-export type Drum = { volume: number; tone?: Tone; noise?: Noise }
+export type Layer = Tone | Noise
+export type Drum = { volume: number; layers: [Layer, ...Layer[]] }
 
 const skin = (hz: number, decaySeconds: number): Drum => ({
   volume: 0.45,
-  tone: { wave: 'sine', hz: hz * 1.5, endHz: hz, decaySeconds }
+  layers: [
+    { type: 'tone', wave: 'sine', hz: hz * 1.5, endHz: hz, decaySeconds }
+  ]
 })
 
 const wood = (hz: number): Drum => ({
   volume: 0.6,
-  tone: { wave: 'triangle', hz, endHz: hz, decaySeconds: 0.06 }
+  layers: [
+    { type: 'tone', wave: 'triangle', hz, endHz: hz, decaySeconds: 0.06 }
+  ]
 })
 
 const metal = (hz: number, decaySeconds: number): Drum => ({
   volume: 0.3,
-  tone: { wave: 'square', hz, endHz: hz, decaySeconds }
+  layers: [{ type: 'tone', wave: 'square', hz, endHz: hz, decaySeconds }]
 })
 
 const triangle = (decaySeconds: number): Drum => ({
   volume: 0.12,
-  tone: { wave: 'square', hz: 4200, endHz: 4200, decaySeconds }
+  layers: [
+    { type: 'tone', wave: 'square', hz: 4200, endHz: 4200, decaySeconds }
+  ]
 })
 
 const whistle = (decaySeconds: number): Drum => ({
   volume: 0.3,
-  tone: { wave: 'sine', hz: 2300, endHz: 2300, decaySeconds }
+  layers: [{ type: 'tone', wave: 'sine', hz: 2300, endHz: 2300, decaySeconds }]
 })
 
 const hiHat = (hz: number, decaySeconds: number): Drum => ({
   volume: 0.35,
-  noise: { filter: 'highpass', hz, decaySeconds }
+  layers: [{ type: 'noise', filter: 'highpass', hz, decaySeconds }]
 })
 
 const cymbal = (hz: number, decaySeconds: number): Drum => ({
   volume: 0.17,
-  noise: { filter: 'highpass', hz, decaySeconds }
+  layers: [{ type: 'noise', filter: 'highpass', hz, decaySeconds }]
 })
 
 const rattle = (hz: number, decaySeconds: number): Drum => ({
   volume: 0.5,
-  noise: { filter: 'bandpass', hz, decaySeconds }
+  layers: [{ type: 'noise', filter: 'bandpass', hz, decaySeconds }]
 })
 
 const drum = Spec.GeneralMidiInstrument.Percussion
@@ -61,21 +69,41 @@ const drum = Spec.GeneralMidiInstrument.Percussion
 export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   [drum.AcousticBassDrum]: {
     volume: 1,
-    tone: { wave: 'sine', hz: 130, endHz: 40, decaySeconds: 0.65 }
+    layers: [
+      { type: 'tone', wave: 'sine', hz: 130, endHz: 40, decaySeconds: 0.65 }
+    ]
   },
   [drum.BassDrum1]: {
     volume: 1,
-    tone: { wave: 'sine', hz: 160, endHz: 48, decaySeconds: 0.5 }
+    layers: [
+      { type: 'tone', wave: 'sine', hz: 160, endHz: 48, decaySeconds: 0.5 }
+    ]
   },
   [drum.AcousticSnare]: {
     volume: 0.6,
-    tone: { wave: 'triangle', hz: 240, endHz: 170, decaySeconds: 0.12 },
-    noise: { filter: 'highpass', hz: 1500, decaySeconds: 0.3 }
+    layers: [
+      {
+        type: 'tone',
+        wave: 'triangle',
+        hz: 240,
+        endHz: 170,
+        decaySeconds: 0.12
+      },
+      { type: 'noise', filter: 'highpass', hz: 1500, decaySeconds: 0.3 }
+    ]
   },
   [drum.ElectricSnare]: {
     volume: 0.5,
-    tone: { wave: 'triangle', hz: 330, endHz: 210, decaySeconds: 0.1 },
-    noise: { filter: 'highpass', hz: 2500, decaySeconds: 0.22 }
+    layers: [
+      {
+        type: 'tone',
+        wave: 'triangle',
+        hz: 330,
+        endHz: 210,
+        decaySeconds: 0.1
+      },
+      { type: 'noise', filter: 'highpass', hz: 2500, decaySeconds: 0.22 }
+    ]
   },
   [drum.HandClap]: rattle(1500, 0.14),
   [drum.SideStick]: wood(1700),

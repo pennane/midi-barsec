@@ -63,8 +63,10 @@ export const playDrum = (
   ctx: PlaybackContext,
   output: AudioNode,
   volume: number,
-  { tone, noise }: Drum
+  { layers }: Drum
 ) => {
-  if (tone) playTone(ctx, output, volume, tone)
-  if (noise) playNoise(ctx, output, volume, noise)
+  for (const layer of layers) {
+    if (layer.type === 'tone') playTone(ctx, output, volume, layer)
+    else playNoise(ctx, output, volume, layer)
+  }
 }

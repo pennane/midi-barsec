@@ -4,21 +4,18 @@ import { EventType, MidiChannelVoiceMessageType, MidiParser } from './spec'
 const MICROSECONDS_IN_MINUTE = 60_000_000
 
 export type SongDetails = {
-  /** seconds */
-  duration: number
-  /** How many channels play notes */
-  channels: number
-  /** The first tempo set, songs can change it later */
-  bpm: number
+  durationSeconds: number
+  channelCount: number
+  initialBpm: number
 }
 
 export function readSongDetails(midi: MidiParser): SongDetails {
   const channels = new Set<number>()
-  let tempo: number | undefined
+  let initialTempo: number | undefined
 
   for (const { event } of midi.reader()) {
     if (isTempoEvent(event)) {
-      tempo ??= readUint24BE(event.data, 0)
+      initialTempo ??= readUint24BE(event.data, 0)
     } else if (
       event.type === EventType.Midi &&
       event.messageType === MidiChannelVoiceMessageType.NoteOn
@@ -28,8 +25,10 @@ export function readSongDetails(midi: MidiParser): SongDetails {
   }
 
   return {
-    duration: midi.duration(),
-    channels: channels.size,
-    bpm: Math.round(MICROSECONDS_IN_MINUTE / (tempo ?? DEFAULT_TEMPO))
+    durationSeconds: midi.duration(),
+    channelCount: channels.size,
+    initialBpm: Math.round(
+      MICROSECONDS_IN_MINUTE / (initialTempo ?? DEFAULT_TEMPO)
+    )
   }
 }

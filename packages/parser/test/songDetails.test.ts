@@ -17,8 +17,8 @@ test('song details count only the channels that play notes', () => {
   )
 
   expect(readSongDetails(midi)).toEqual({
-    duration: 1,
-    channels: 2,
-    bpm: 60
+    durationSeconds: 1,
+    channelCount: 2,
+    initialBpm: 60
   })
 })

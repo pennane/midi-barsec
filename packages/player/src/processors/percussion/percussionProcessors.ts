@@ -1,34 +1,30 @@
 import { Spec } from 'parser'
 import { EventProcessor } from '../../models'
 import { getOrCreateChannel } from '../lib'
-import { PERCUSSION_CONFIGS } from './config'
+import { DRUM_KIT } from './drumKit'
+import { playDrum } from './playDrum'
 
-import {
-  calculateVolume,
-  createPercussionSound,
-  startPercussionSource
-} from './lib'
+/** Drums are too quiet next to the instruments without this */
+const PERCUSSION_BOOST = 2
 
 export const percussionProcessors = {
   noteOn: (ctx, event) => {
     if (ctx.strategies.percussion.type === 'disabled') return
-    const noteNumber = event.data1 as Spec.GeneralMidiInstrument.Percussion
-    const config = PERCUSSION_CONFIGS[noteNumber]
-    if (!config) return
+
+    const drum = DRUM_KIT[event.data1 as Spec.GeneralMidiInstrument.Percussion]
+    if (!drum) {
+      console.info('unhandled drum', event.data1)
+      return
+    }
+
     const channel = getOrCreateChannel(ctx, event.channel)
-    const velocity = event.data2 ?? 127
-
-    const volume = calculateVolume(config.volume, velocity)
-
-    const { source, gain } = createPercussionSound(
-      config,
-      ctx.audioContext,
-      volume,
-      ctx.scheduledTime
+    const velocity = (event.data2 ?? 127) / 127
+    playDrum(
+      ctx,
+      channel.panner,
+      velocity * drum.volume * PERCUSSION_BOOST,
+      drum
     )
-
-    gain.connect(channel.panner)
-    startPercussionSource(source, config, ctx.scheduledTime)
   },
 
   noteOff: (_ctx, _event) => {

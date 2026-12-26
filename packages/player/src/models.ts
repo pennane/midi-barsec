@@ -48,14 +48,6 @@ export type Note = {
   keyReleased: boolean
 }
 
-export type PercussionNote = {
-  source: OscillatorNode | AudioBufferSourceNode
-  gain: GainNode
-  filter?: BiquadFilterNode
-  startTime: number
-  duration: number
-}
-
 export type Instrument = {
   playNote(
     ctx: PlaybackContext,

@@ -339,6 +339,19 @@ canvas.grid {
   );
 }
 
+#visualizer {
+  position: relative;
+}
+
+#parts button {
+  position: absolute;
+  color: inherit;
+}
+
+#parts button::after {
+  content: none;
+}
+
 #time-display {
   position: fixed;
   inset: auto 0 0;
@@ -420,6 +433,10 @@ canvas.grid {
 }
 
 .idle {
+  cursor: none;
+}
+
+.idle :is(canvas, #parts button) {
   cursor: none;
 }
 

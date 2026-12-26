@@ -153,18 +153,19 @@ export const createTestPlayer = async (...song: SongEvent[]) => {
     audioContext as unknown as AudioContext,
     gainNode as unknown as GainNode
   )
-  await player.load({
+  const midi = {
     header: { format: 0, numberOfTracks: 1, division },
     reader,
     duration: () => Util.calculateMidiDuration(reader(), division)
-  })
+  }
+  await player.load(midi)
 
   const advanceTo = (seconds: number) => {
     audioContext.currentTime = seconds
     tick()
   }
 
-  return { player, oscillators, advanceTo }
+  return { player, midi, oscillators, advanceTo }
 }
 
 export const noteOn = (

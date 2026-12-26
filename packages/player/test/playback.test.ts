@@ -160,6 +160,17 @@ test('silencing one drum leaves the others, also after seeking', async () => {
   expect(loudnessOf(kickAfterSeek)).toBeGreaterThan(0)
 })
 
+test('a new song starts with nothing silenced', async () => {
+  const { player, midi, oscillators } = await createTestPlayer([0, noteOn(A4)])
+  player.setHeard(player.outputs.channels[0], false)
+
+  await player.load(midi)
+  await player.play()
+
+  expect(player.isHeard(player.outputs.channels[0])).toBe(true)
+  expect(loudnessOf(oscillators[0])).toBeGreaterThan(0)
+})
+
 test('a queued note tells where and when it will be heard', async () => {
   const { player } = await createTestPlayer([500, noteOn(A4, 3)])
   const queued: unknown[] = []

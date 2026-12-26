@@ -38,6 +38,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private state: PlayerState
   private readonly audioContext: AudioContext
   readonly outputs: Outputs
+  private readonly silencedOutputs = new Set<Output>()
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
@@ -187,8 +188,15 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     return this.state.usedOutputs
   }
 
-  setHeard({ gate }: Output, isHeard: boolean) {
-    gate.gain.setTargetAtTime(
+  isHeard(output: Output) {
+    return !this.silencedOutputs.has(output)
+  }
+
+  setHeard(output: Output, isHeard: boolean) {
+    if (isHeard) this.silencedOutputs.delete(output)
+    else this.silencedOutputs.add(output)
+
+    output.gate.gain.setTargetAtTime(
       isHeard ? 1 : 0,
       this.audioContext.currentTime,
       CLICK_FREE_GATE_SECONDS
@@ -225,6 +233,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   async load(midi: MidiParser) {
     this.pause()
+    for (const output of this.silencedOutputs) this.setHeard(output, true)
     this.state = loadMidi(this.state, midi)
     this.emitProgress()
     return this

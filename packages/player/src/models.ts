@@ -49,6 +49,8 @@ export type MidiPlayer = {
   outputs: Outputs
   /** The ones the loaded song plays something on */
   usedOutputs(): UsedOutputs
+  isHeard(output: Output): boolean
+  /** Lasts until another song is loaded */
   setHeard(output: Output, isHeard: boolean): void
 } & Subscriber<MidiPlayerEventMap>
 

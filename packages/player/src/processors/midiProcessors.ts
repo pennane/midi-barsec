@@ -116,7 +116,11 @@ export const controllerProcessors = {
 
     channel.sustain = false
     channel.panner.pan.setValueAtTime(0, ctx.scheduledTime)
-    channel.gain.gain.setValueAtTime(1, ctx.scheduledTime)
+    channel.expression = 1
+    channel.gain.gain.setValueAtTime(
+      channel.volume * channel.expression,
+      ctx.scheduledTime
+    )
   },
   [Spec.MidiControllerChange.AllNotesOff]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)

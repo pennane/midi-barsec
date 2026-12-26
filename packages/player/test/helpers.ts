@@ -12,6 +12,7 @@ const createFakeParam = () => ({
 const createFakeNode = () => ({
   gain: createFakeParam(),
   frequency: createFakeParam(),
+  pan: createFakeParam(),
   connect() {},
   start() {}
 })

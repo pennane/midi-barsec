@@ -1,6 +1,7 @@
 import { DRUM_GROUPS, MidiPlayer } from 'player'
 import { PALETTES } from './palettes'
 import { createSavedChoice } from './savedChoice'
+import { currentTheme } from './theme'
 import { firstCycles, isSilent, peakOf, pickSteadyPart } from './steadyWave'
 
 /** Looking further back would find steadier waves, but show old notes */
@@ -220,7 +221,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
       updateWave(wave, isSteady)
     }
 
-    const colors = PALETTES[palette.current()]
+    const colors = PALETTES[palette.current()][currentTheme()]
     const paintedInstruments = paint(instruments, colors.instruments)
     const paintedDrums = paint(drums, [colors.drums])
 

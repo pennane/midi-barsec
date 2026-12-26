@@ -7,6 +7,7 @@ import { initSidebar } from './sidebar'
 import { initSongEditor } from './songEditor'
 import { initStrategyControl } from './strategyControl'
 import { initTextAnnouncer } from './textAnnouncer'
+import { initTheme } from './theme'
 import { initVisualizer } from './visualizer'
 import { initVolumeControl } from './volumeControl'
 
@@ -16,6 +17,7 @@ export function initUi(
   gainNode: GainNode,
   analyserNode: AnalyserNode
 ) {
+  initTheme()
   initProgressBar(player)
   initSidebar(playlist)
   initSongEditor()

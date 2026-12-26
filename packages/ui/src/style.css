@@ -1,15 +1,32 @@
 :root {
   --hue: 215;
-  --background: hsl(var(--hue) 76% 8%);
-  --foreground: hsl(var(--hue) 90% 87%);
-  --accent: hsl(var(--hue) 100% 70%);
-  --line-color: hsl(var(--hue) 100% 50% / 0.06);
+  --background: light-dark(
+    hsl(var(--hue) 100% 98%),
+    hsl(var(--hue) 76% 8%)
+  );
+  --foreground: light-dark(
+    hsl(var(--hue) 100% 15%),
+    hsl(var(--hue) 90% 87%)
+  );
+  --accent: light-dark(hsl(var(--hue) 90% 42%), hsl(var(--hue) 100% 70%));
+  --line-color: light-dark(
+    hsl(var(--hue) 100% 11% / 0.08),
+    hsl(var(--hue) 100% 50% / 0.06)
+  );
   --track-color: rgb(from var(--foreground) r g b / 0.2);
-  color-scheme: dark;
+  color-scheme: light dark;
   --edge: 2rem;
   --display-padding: 1rem;
   --top-bar-height: 5rem;
   --playback-height: 5rem;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -127,6 +144,29 @@ button:disabled {
 
 #settings-toggle {
   margin-left: auto;
+}
+
+#theme-toggle svg {
+  display: block;
+  width: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-theme='light'] #theme-toggle {
+  color: var(--accent);
+}
+
+[data-theme='dark'] #theme-toggle {
+  color: #e0c80f;
+}
+
+[data-theme='light'] .moon,
+[data-theme='dark'] .sun {
+  display: none;
 }
 
 #top-bar [aria-expanded='true'] {
@@ -384,7 +424,7 @@ canvas.grid {
 }
 
 #song-editor::backdrop {
-  background: hsl(var(--hue) 76% 4% / 0.6);
+  background: rgb(from var(--background) r g b / 0.7);
 }
 
 #song-editor form {

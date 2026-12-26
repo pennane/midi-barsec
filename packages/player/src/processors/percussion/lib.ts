@@ -1,10 +1,13 @@
 import { PercussionNote } from '../../models'
 import { PercussionConfig } from './models'
 
+/** Drums are too quiet next to the instruments without this */
+const PERCUSSION_BOOST = 3
+
 export const calculateVolume = (
   configVolume: number,
   velocity: number
-): number => (velocity / 127) * configVolume
+): number => (velocity / 127) * configVolume * PERCUSSION_BOOST
 
 const getDefaultEnvelope = () => ({
   attack: 0.01,

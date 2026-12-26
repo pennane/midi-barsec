@@ -22,14 +22,12 @@ const instrumentHandler = () => {
 
 export function getOrCreateChannel(
   ctx: PlaybackContext,
-  channelIndex: number,
-  percussion?: boolean
+  channelIndex: number
 ): Channel {
   let channel = ctx.channels.get(channelIndex)
   if (channel) return channel
 
   const gain = ctx.audioContext.createGain()
-  if (percussion) gain.gain.value = 3
   const panner = ctx.audioContext.createStereoPanner()
   panner.connect(gain)
   gain.connect(ctx.gainNode)

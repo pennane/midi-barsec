@@ -15,7 +15,7 @@ export const percussionProcessors = {
     const noteNumber = event.data1 as Spec.GeneralMidiInstrument.Percussion
     const config = PERCUSSION_CONFIGS[noteNumber]
     if (!config) return
-    const channel = getOrCreateChannel(ctx, event.channel, true)
+    const channel = getOrCreateChannel(ctx, event.channel)
     const velocity = event.data2 ?? 127
 
     const volume = calculateVolume(config.volume, velocity)

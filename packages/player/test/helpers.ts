@@ -1,25 +1,44 @@
 import { Spec } from 'parser'
 import { PlaybackContext } from '../src/models'
 
-/** Remembers the last value set, ignoring when it was scheduled */
-const createFakeParam = () => ({
-  value: 0,
+/**
+ * Remembers the last value set, ignoring when it was scheduled.
+ * Ramps only count when they go higher, so an envelope reads as its peak.
+ */
+const createFakeParam = (value: number) => ({
+  value,
   setValueAtTime(value: number) {
     this.value = value
+  },
+  linearRampToValueAtTime(value: number) {
+    this.value = Math.max(this.value, value)
+  },
+  exponentialRampToValueAtTime(value: number) {
+    this.value = Math.max(this.value, value)
   }
 })
 
 const createFakeNode = () => ({
-  gain: createFakeParam(),
-  frequency: createFakeParam(),
-  pan: createFakeParam(),
-  connect() {},
-  start() {}
+  gain: createFakeParam(1),
+  frequency: createFakeParam(0),
+  pan: createFakeParam(0),
+  output: undefined as unknown,
+  connect(destination: unknown) {
+    this.output = destination
+  },
+  start() {},
+  stop() {}
 })
+
+type FakeNode = ReturnType<typeof createFakeNode>
+
+/** How loud a sound is after every gain between it and the output */
+export const loudnessOf = (node: FakeNode): number =>
+  node.gain.value * (node.output ? loudnessOf(node.output as FakeNode) : 1)
 
 /** A playback context with fake audio. Created oscillators are collected in order. */
 export const createTestContext = () => {
-  const oscillators: ReturnType<typeof createFakeNode>[] = []
+  const oscillators: FakeNode[] = []
 
   const ctx = {
     strategies: {
@@ -30,6 +49,7 @@ export const createTestContext = () => {
     audioContext: {
       createGain: createFakeNode,
       createStereoPanner: createFakeNode,
+      createBiquadFilter: createFakeNode,
       createOscillator: () => {
         const oscillator = createFakeNode()
         oscillators.push(oscillator)
@@ -44,21 +64,25 @@ export const createTestContext = () => {
   return { ctx, oscillators }
 }
 
-export const noteOn = (noteNumber: number): Spec.MidiChannelMessage => ({
+export const noteOn = (
+  noteNumber: number,
+  channel = 0
+): Spec.MidiChannelMessage => ({
   type: Spec.EventType.Midi,
   messageType: Spec.MidiChannelVoiceMessageType.NoteOn,
-  channel: 0,
+  channel,
   data1: noteNumber,
   data2: 127
 })
 
 export const controlChange = (
   controller: Spec.MidiControllerChange,
-  value: number
+  value: number,
+  channel = 0
 ): Spec.MidiChannelMessage => ({
   type: Spec.EventType.Midi,
   messageType: Spec.MidiChannelVoiceMessageType.ControlChange,
-  channel: 0,
+  channel,
   data1: controller,
   data2: value
 })

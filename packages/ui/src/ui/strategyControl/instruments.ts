@@ -2,18 +2,15 @@ import { Instruments, MidiPlayer, MidiPlayerStrategies } from 'player'
 import { createDropdown, createOption } from './lib'
 import { UiStrategyControlDefinition, UiStrategyOption } from './models'
 
-const formatInstrumentName = (name: string): string => {
-  if (name === 'default') return 'Default'
-  return name.charAt(0).toUpperCase() + name.slice(1)
-}
+const formatInstrumentName = (name: string): string => name
 
 const formatGroupName = (name: string): string =>
   name.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase())
 
 const createInstrumentOptions = (): UiStrategyOption[] => [
-  createOption('chiptune', 'Chiptune'),
-  createOption('rich', 'Rich'),
-  createOption('disabled', 'Disabled'),
+  createOption('chiptune', 'chiptune'),
+  createOption('rich', 'rich'),
+  createOption('disabled', 'disabled'),
   ...Object.keys(Instruments.instruments.basic)
     .filter((key) => key !== 'default')
     .map((name) => createOption(`fixed-${name}`, formatInstrumentName(name))),

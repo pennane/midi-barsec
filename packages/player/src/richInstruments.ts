@@ -8,7 +8,7 @@ const { DistortionGuitar, OverdrivenGuitar } =
 const guitar = createSynth({
   oscillatorType: 'sawtooth',
   filter: { startHarmonic: 100, endHarmonic: 50, closeSeconds: 0.6 },
-  envelope: { attack: 0.003, decay: 0.15, sustainLevel: 0.6, release: 0.15 },
+  envelope: { attack: 0.003, decay: 1.5, sustainLevel: 0.05, release: 0.15 },
   gainMultiplier: 1.3
 })
 

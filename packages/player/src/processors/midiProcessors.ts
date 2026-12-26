@@ -79,6 +79,10 @@ export const voiceMessageProcessors = {
     })
 
     channel.notes.set(noteNumber, newNote)
+    ctx.emit('noteQueued', {
+      output: ctx.outputs.channels[event.channel],
+      startSeconds: ctx.scheduledTime
+    })
   },
   noteOff: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)

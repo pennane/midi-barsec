@@ -136,3 +136,15 @@ test('pausing silences queued drums', async () => {
   player.pause()
   expect(loudnessOf(oscillators[0])).toBe(0)
 })
+
+test('a queued note tells where and when it will be heard', async () => {
+  const { player } = await createTestPlayer([500, noteOn(A4, 3)])
+  const queued: unknown[] = []
+  player.addEventListener('noteQueued', (note) => queued.push(note))
+
+  await player.play()
+
+  expect(queued).toEqual([
+    { output: player.outputs.channels[3], startSeconds: 0.5 }
+  ])
+})

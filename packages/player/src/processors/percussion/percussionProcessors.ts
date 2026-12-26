@@ -18,13 +18,18 @@ export const percussionProcessors = {
       return
     }
 
+    const group = drumGroupOf(drumNumber)
     const velocity = (event.data2 ?? 127) / 127
     playDrum(
       ctx,
-      getOrCreateDrumBus(ctx, event.channel, drumGroupOf(drumNumber)),
+      getOrCreateDrumBus(ctx, event.channel, group),
       velocity * drum.volume * PERCUSSION_BOOST,
       drum
     )
+    ctx.emit('noteQueued', {
+      output: ctx.outputs.drums[group],
+      startSeconds: ctx.scheduledTime
+    })
   },
 
   noteOff: (_ctx, _event) => {

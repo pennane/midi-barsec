@@ -1,16 +1,21 @@
 import { DRUM_GROUPS, MidiPlayer } from 'player'
 import { PALETTES } from './palettes'
 import { createSavedChoice } from './savedChoice'
+import {
+  heightOf,
+  isSilent,
+  peakOf,
+  pickSteadyPart,
+  visibleLength
+} from './steadyWave'
 import { currentTheme } from './theme'
-import { firstCycles, isSilent, peakOf, pickSteadyPart } from './steadyWave'
 
-/** Looking further back would find steadier waves, but show old notes */
-const SAMPLE_COUNT = 2048
-const DRAWN_SAMPLE_COUNT = 1024
+const SAMPLE_COUNT = 4096
+const MAX_DRAWN_SAMPLE_COUNT = 1024
 const SILENT_CHANNEL_OPACITY = 0.15
-const FADE_PER_FRAME = 0.03
-const CHANNEL_ZOOM = 1.6
-const ZOOM_RECOVERY_PER_FRAME = 0.02
+const FADE_PER_FRAME = 0.3
+/** Shorter than this would miss sound between frames */
+const FRAME_SECONDS = 1 / 60
 const GRID_GAP = 16
 const MAX_GRID_CYCLES = 10
 /** Compared to the instruments */
@@ -19,13 +24,13 @@ const DRUM_ROW_HEIGHT = 0.6
 type WaveStyle = {
   lineWidth: number
   silentOpacity: number
-  maxZoom: number
 }
 type Wave = WaveStyle & {
   analyser: AnalyserNode
   drawnSamples: Float32Array
   opacity: number
-  zoom: number
+  queuedNoteStarts: number[]
+  noteStartSeconds: number
 }
 type PaintedWave = { wave: Wave; color: string }
 type Area = { x: number; y: number; width: number; height: number }
@@ -40,22 +45,19 @@ const createWave = (analyser: AnalyserNode, style: WaveStyle): Wave => {
   return {
     ...style,
     analyser,
-    drawnSamples: new Float32Array(DRAWN_SAMPLE_COUNT),
+    drawnSamples: new Float32Array(MAX_DRAWN_SAMPLE_COUNT),
     opacity: style.silentOpacity,
-    zoom: style.maxZoom
+    queuedNoteStarts: [],
+    noteStartSeconds: 0
   }
 }
 
-const createOutputWave = (
-  output: AudioNode,
-  lineWidth: number
-): Wave => {
+const createOutputWave = (output: AudioNode, lineWidth: number): Wave => {
   const analyser = output.context.createAnalyser()
   output.connect(analyser)
   return createWave(analyser, {
     lineWidth,
-    silentOpacity: SILENT_CHANNEL_OPACITY,
-    maxZoom: CHANNEL_ZOOM
+    silentOpacity: SILENT_CHANNEL_OPACITY
   })
 }
 
@@ -77,40 +79,58 @@ const clearCanvas = (aspectRatio: number) => {
   return { width, height }
 }
 
-/** Shrinks at once when the wave would not fit, and grows back slowly */
-const nextZoom = ({ zoom, maxZoom, drawnSamples }: Wave): number => {
-  const fittingZoom = Math.min(maxZoom, 1 / peakOf(drawnSamples))
-  return Math.min(
-    fittingZoom,
-    zoom + (maxZoom - zoom) * ZOOM_RECOVERY_PER_FRAME
+const updateNoteStart = (wave: Wave, nowSeconds: number) => {
+  const isHeard = (startSeconds: number) => startSeconds <= nowSeconds
+  const heard = wave.queuedNoteStarts.filter(isHeard)
+  if (heard.length === 0) return
+  wave.noteStartSeconds = Math.max(...heard)
+  wave.queuedNoteStarts = wave.queuedNoteStarts.filter(
+    (startSeconds) => !isHeard(startSeconds)
   )
 }
 
-const updateWave = (wave: Wave, isSteady: boolean) => {
+const updateWave = (wave: Wave, isSteady: boolean, maxCycles = Infinity) => {
+  const { currentTime, sampleRate } = wave.analyser.context
+  updateNoteStart(wave, currentTime)
   wave.analyser.getFloatTimeDomainData(samples)
+
+  const samplesSinceNoteStart =
+    (currentTime - wave.noteStartSeconds) * sampleRate
+  const isNewNote = samplesSinceNoteStart < 2 * MAX_DRAWN_SAMPLE_COUNT
+  const length =
+    isNewNote || maxCycles === Infinity
+      ? visibleLength(samples.subarray(-MAX_DRAWN_SAMPLE_COUNT), maxCycles)
+      : wave.drawnSamples.length
+
   wave.drawnSamples = isSteady
-    ? pickSteadyPart(samples, wave.drawnSamples).slice()
-    : samples.slice(-DRAWN_SAMPLE_COUNT)
-  wave.zoom = nextZoom(wave)
+    ? pickSteadyPart(
+        samples,
+        wave.drawnSamples,
+        length,
+        FRAME_SECONDS * sampleRate
+      ).slice()
+    : samples.slice(-length)
   wave.opacity = isSilent(wave.drawnSamples)
     ? Math.max(wave.silentOpacity, wave.opacity - FADE_PER_FRAME)
     : 1
 }
 
 const drawWave = (
-  { lineWidth, opacity, zoom }: Wave,
-  samples: Float32Array,
+  { drawnSamples, lineWidth, opacity }: Wave,
   color: string,
   { x, y, width, height }: Area
 ) => {
+  const peak = peakOf(drawnSamples)
+  const zoom = peak > 0 ? heightOf(peak) / peak : 0
+
   ctx.beginPath()
   ctx.lineWidth = lineWidth
   ctx.lineJoin = 'round'
   ctx.strokeStyle = color
   ctx.globalAlpha = opacity
-  samples.forEach((sample, i) => {
+  drawnSamples.forEach((sample, i) => {
     ctx.lineTo(
-      x + (i / samples.length) * width,
+      x + (i / drawnSamples.length) * width,
       y + (0.5 + (sample * zoom) / 2) * height
     )
   })
@@ -120,7 +140,7 @@ const drawWave = (
 const drawOverlay = (waves: PaintedWave[]) => {
   const area = clearCanvas(1)
   for (const { wave, color } of waves) {
-    drawWave(wave, wave.drawnSamples, color, { x: 0, y: 0, ...area })
+    drawWave(wave, color, { x: 0, y: 0, ...area })
   }
 }
 
@@ -148,7 +168,6 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
     const row = Math.floor(i / columns)
     drawWave(
       wave,
-      firstCycles(wave.drawnSamples, MAX_GRID_CYCLES),
       color,
       cellInCenteredRow(
         i % columns,
@@ -164,7 +183,6 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
   drums.forEach(({ wave, color }, i) => {
     drawWave(
       wave,
-      wave.drawnSamples,
       color,
       cellInCenteredRow(
         i,
@@ -180,8 +198,7 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
 export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   const combinedWave = createWave(analyser, {
     lineWidth: 2,
-    silentOpacity: 1,
-    maxZoom: 1
+    silentOpacity: 1
   })
   const channelWaves = player.outputs.channels.map((output) =>
     createOutputWave(output, 2)
@@ -192,6 +209,19 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
       createOutputWave(player.outputs.drums[group], 1)
     ])
   )
+
+  const waveByOutput = new Map<AudioNode, Wave>([
+    ...player.outputs.channels.map(
+      (output, channel) => [output, channelWaves[channel]] as const
+    ),
+    ...DRUM_GROUPS.map(
+      (group) => [player.outputs.drums[group], drumWaves.get(group)!] as const
+    )
+  ])
+  player.addEventListener('noteQueued', ({ output, startSeconds }) => {
+    waveByOutput.get(output)?.queuedNoteStarts.push(startSeconds)
+    combinedWave.queuedNoteStarts.push(startSeconds)
+  })
 
   const view = createSavedChoice(
     'visualizer-view',
@@ -217,15 +247,17 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
     const instruments = used.channels.map((channel) => channelWaves[channel])
     const drums = used.drums.map((group) => drumWaves.get(group)!)
     const isSteady = motion.current() === 'steady'
-    for (const wave of [combinedWave, ...instruments, ...drums]) {
-      updateWave(wave, isSteady)
+    const isGrid = view.current() === 'grid'
+    for (const wave of instruments) {
+      updateWave(wave, isSteady, isGrid ? MAX_GRID_CYCLES : Infinity)
     }
+    for (const wave of [combinedWave, ...drums]) updateWave(wave, isSteady)
 
     const colors = PALETTES[palette.current()][currentTheme()]
     const paintedInstruments = paint(instruments, colors.instruments)
     const paintedDrums = paint(drums, [colors.drums])
 
-    canvas.classList.toggle('grid', view.current() === 'grid')
+    canvas.classList.toggle('grid', isGrid)
     switch (view.current()) {
       case 'combined':
         drawOverlay(paint([combinedWave], colors.instruments))

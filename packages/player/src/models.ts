@@ -15,6 +15,11 @@ export type MidiPlayerEventMap = {
     type: Spec.MetaEventType
     text: string
   }
+  /** Sent when the note is queued, so usually before it is heard */
+  noteQueued: {
+    output: AudioNode
+    startSeconds: number
+  }
   /** The song played to its end */
   ended: undefined
 }

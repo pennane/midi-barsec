@@ -111,7 +111,8 @@ export const createTestContext = () => {
     drumBuses: new Map(),
     vibrato: createFakeNode(),
     channels: new Map(),
-    scheduledTime: 0
+    scheduledTime: 0,
+    emit: () => {}
   } as unknown as PlaybackContext
 
   return { ctx, oscillators }

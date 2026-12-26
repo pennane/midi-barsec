@@ -187,6 +187,17 @@ export const instruments = {
         },
         gainMultiplier: 0.8
       }),
+    percussive: () =>
+      createSynth({
+        oscillatorType: 'triangle',
+        envelope: {
+          attack: 0.002,
+          decay: 0.3,
+          sustainLevel: 0.02,
+          release: 0.1
+        },
+        gainMultiplier: 1.3
+      }),
     soundEffects: () =>
       createSynth({
         oscillatorType: 'square',
@@ -200,6 +211,10 @@ export const instruments = {
       })
   }
 }
+
+/** A swelling noise, which no tone sounds like */
+const isReverseCymbal = (programNumber: number): boolean =>
+  programNumber === Spec.GeneralMidiInstrument.Instrument.ReverseCymbal
 
 const chiptuneInstrumentForProgramNumber = (
   programNumber: number
@@ -225,6 +240,8 @@ const chiptuneInstrumentForProgramNumber = (
       instruments.groups.synthEffects
     ],
     [Spec.GeneralMidiInstrument.isEthnic, instruments.groups.ethnic],
+    [isReverseCymbal, () => silent],
+    [Spec.GeneralMidiInstrument.isPercussive, instruments.groups.percussive],
     [Spec.GeneralMidiInstrument.isSoundEffects, instruments.groups.soundEffects]
   ]
 

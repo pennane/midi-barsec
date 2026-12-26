@@ -1,6 +1,9 @@
-import { MidiPlayer, UsedOutputs } from 'player'
+import { MidiPlayer, Output, UsedOutputs } from 'player'
 import { layOutGrid } from './gridLayout'
 import { heardAfterClick } from './heardParts'
+import { channelName, DRUM_NAMES } from './partNames'
+
+type Part = { name: string; output: Output }
 
 const asPercentage = (share: number): string => `${share * 100}%`
 
@@ -11,15 +14,25 @@ export const createPartButtons = (player: MidiPlayer) => {
 
   const showOutputs = ({ channels, drums }: UsedOutputs) => {
     const { outputs } = player
-    const parts = [
-      ...channels.map((channel) => outputs.channels[channel]),
-      ...drums.map((group) => outputs.drums[group])
+    const parts: Part[] = [
+      ...channels.map((used) => ({
+        name: channelName(used),
+        output: outputs.channels[used.channel]
+      })),
+      ...drums.map((group) => ({
+        name: DRUM_NAMES[group],
+        output: outputs.drums[group]
+      }))
     ]
     const layout = layOutGrid(channels.length, drums.length)
 
-    const buttons = parts.map((_, i) => {
+    const buttons = parts.map(({ name }, i) => {
       const { x, y, width, height } = layout.cells[i]
+      const label = document.createElement('span')
+      label.textContent = name
+
       const button = document.createElement('button')
+      button.append(label)
       button.style.left = asPercentage(x / layout.width)
       button.style.top = asPercentage(y / layout.height)
       button.style.width = asPercentage(width / layout.width)
@@ -29,7 +42,7 @@ export const createPartButtons = (player: MidiPlayer) => {
 
     const showHeard = () =>
       buttons.forEach((button, i) => {
-        button.ariaPressed = String(player.isHeard(parts[i]))
+        button.ariaPressed = String(player.isHeard(parts[i].output))
       })
 
     buttons.forEach((button, i) =>
@@ -38,12 +51,12 @@ export const createPartButtons = (player: MidiPlayer) => {
 
         const heard = heardAfterClick(
           parts,
-          parts.filter((part) => player.isHeard(part)),
+          parts.filter(({ output }) => player.isHeard(output)),
           parts[i],
           event.metaKey || event.ctrlKey
         )
         for (const part of parts) {
-          player.setHeard(part, heard.includes(part))
+          player.setHeard(part.output, heard.includes(part))
         }
         showHeard()
       })

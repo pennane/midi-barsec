@@ -352,6 +352,26 @@ canvas.grid {
   content: none;
 }
 
+#parts span {
+  position: absolute;
+  inset: 0.5rem 0.5rem auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 0.75rem;
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+#parts [aria-pressed='false'] span {
+  opacity: 0.3;
+}
+
+#parts.names-on-hover button:not(:hover, :focus-visible) span {
+  opacity: 0;
+}
+
 #time-display {
   position: fixed;
   inset: auto 0 0;
@@ -440,7 +460,7 @@ canvas.grid {
   cursor: none;
 }
 
-.idle :is(#top-bar, #time-display) {
+.idle :is(#top-bar, #time-display, #parts span) {
   opacity: 0;
 }
 

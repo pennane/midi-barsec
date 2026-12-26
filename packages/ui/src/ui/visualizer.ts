@@ -38,6 +38,7 @@ type OutputWave = Wave & { output: Output }
 type PaintedWave = { wave: Wave; color: string; isHeard: boolean }
 
 const display = document.getElementById('display')!
+const gridSettings = document.getElementById('grid-settings')!
 const canvas = document.createElement('canvas')
 const ctx = canvas.getContext('2d')!
 const samples = new Float32Array(SAMPLE_COUNT)
@@ -199,6 +200,12 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
     { flowing: 'flowing', steady: 'steady' },
     'flowing'
   )
+  const names = createSavedChoice(
+    'visualizer-names',
+    'Names',
+    { all: 'all', hover: 'on hover' },
+    'all'
+  )
 
   const paint = (waves: OutputWave[], colors: readonly string[]) =>
     waves.map((wave, i) => ({
@@ -217,7 +224,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
       shownOutputs = used
     }
 
-    const instruments = used.channels.map((channel) => channelWaves[channel])
+    const instruments = used.channels.map(({ channel }) => channelWaves[channel])
     const drums = used.drums.map((group) => drumWaves.get(group)!)
     const isSteady = motion.current() === 'steady'
     const isGrid = view.current() === 'grid'
@@ -232,6 +239,11 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
 
     canvas.classList.toggle('grid', isGrid)
     partButtons.element.hidden = !isGrid
+    gridSettings.hidden = !isGrid
+    partButtons.element.classList.toggle(
+      'names-on-hover',
+      names.current() === 'hover'
+    )
     switch (view.current()) {
       case 'combined':
         drawOverlay([
@@ -250,6 +262,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   document
     .getElementById('visual-settings')!
     .append(view.control, palette.control, motion.control)
+  gridSettings.append(names.control)
   const visualizer = document.createElement('div')
   visualizer.id = 'visualizer'
   visualizer.append(canvas, partButtons.element)

@@ -7,10 +7,12 @@ import {
   loudnessOf,
   noteOff,
   noteOn,
+  programChange,
   setTempo
 } from './helpers'
 
 const { ChannelVolumeMSB } = Spec.MidiControllerChange
+const { Flute, Piccolo } = Spec.GeneralMidiInstrument.Instrument
 
 const A4 = 69
 const B4 = 71
@@ -83,7 +85,7 @@ test('only the channels and drums played in the song are used', async () => {
   )
 
   expect(player.usedOutputs()).toEqual({
-    channels: [3],
+    channels: [{ channel: 3 }],
     drums: ['kick', 'hiHat']
   })
 })
@@ -169,6 +171,20 @@ test('a new song starts with nothing silenced', async () => {
 
   expect(player.isHeard(player.outputs.channels[0])).toBe(true)
   expect(loudnessOf(oscillators[0])).toBeGreaterThan(0)
+})
+
+test('a channel has the instrument of its first note', async () => {
+  const { player } = await createTestPlayer(
+    [0, programChange(Piccolo)],
+    [0, programChange(Flute)],
+    [0, noteOn(A4)],
+    [500, programChange(Piccolo)],
+    [0, noteOn(A4)]
+  )
+
+  expect(player.usedOutputs().channels).toEqual([
+    { channel: 0, program: Flute }
+  ])
 })
 
 test('a queued note tells where and when it will be heard', async () => {

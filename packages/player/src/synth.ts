@@ -33,6 +33,14 @@ type SynthConfig = {
   gainMultiplier?: number
 }
 
+/** A filter moving slowly near the highest frequency gets extremely loud in Firefox */
+const canFilter = (
+  { audioContext }: PlaybackContext,
+  baseFrequency: number,
+  { startHarmonic }: FilterConfig
+): boolean =>
+  baseFrequency * startHarmonic < 0.9 * (audioContext.sampleRate / 2)
+
 /** Starts bright and gets duller, like a plucked string */
 const createClosingFilter = (
   ctx: PlaybackContext,
@@ -40,15 +48,14 @@ const createClosingFilter = (
   baseFrequency: number,
   { startHarmonic, endHarmonic, closeSeconds }: FilterConfig
 ): BiquadFilterNode => {
-  const highestFrequency = ctx.audioContext.sampleRate / 2
   const filter = ctx.audioContext.createBiquadFilter()
   filter.type = 'lowpass'
   filter.frequency.setValueAtTime(
-    Math.min(baseFrequency * startHarmonic, highestFrequency),
+    baseFrequency * startHarmonic,
     ctx.scheduledTime
   )
   filter.frequency.exponentialRampToValueAtTime(
-    Math.min(baseFrequency * endHarmonic, highestFrequency),
+    baseFrequency * endHarmonic,
     ctx.scheduledTime + closeSeconds
   )
   filter.connect(output)
@@ -104,9 +111,10 @@ export const createSynth = (config: SynthConfig): Instrument => {
         amp ? getOrCreateAmp(ctx, channel, amp) : channel.panner
       )
 
-      const input = filter
-        ? createClosingFilter(ctx, gain, baseFrequency, filter)
-        : gain
+      const input =
+        filter && canFilter(ctx, baseFrequency, filter)
+          ? createClosingFilter(ctx, gain, baseFrequency, filter)
+          : gain
 
       const oscillator = ctx.audioContext.createOscillator()
       oscillator.type = oscillatorType

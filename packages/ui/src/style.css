@@ -414,6 +414,19 @@ canvas.grid {
   background: var(--foreground);
 }
 
+#top-bar,
+#time-display {
+  transition: opacity 0.3s;
+}
+
+.idle {
+  cursor: none;
+}
+
+.idle :is(#top-bar, #time-display) {
+  opacity: 0;
+}
+
 #song-editor {
   width: min(100vw - 2 * var(--edge), 20rem);
   margin: auto;

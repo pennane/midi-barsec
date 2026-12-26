@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { Instrument } from './models'
-import { createSynth } from './synth'
+import { createSynth, SOLO } from './synth'
 
 const {
   AcousticGrandPiano,
@@ -8,7 +8,11 @@ const {
   ElectricGrandPiano,
   HonkyTonkPiano,
   DistortionGuitar,
-  OverdrivenGuitar
+  OverdrivenGuitar,
+  StringEnsemble1,
+  StringEnsemble2,
+  SynthStrings1,
+  SynthStrings2
 } = Spec.GeneralMidiInstrument.Instrument
 
 const ACOUSTIC_PIANOS: number[] = [
@@ -18,11 +22,19 @@ const ACOUSTIC_PIANOS: number[] = [
   HonkyTonkPiano
 ]
 
+const STRING_SECTIONS: number[] = [
+  StringEnsemble1,
+  StringEnsemble2,
+  SynthStrings1,
+  SynthStrings2
+]
+
 const acousticPiano = createSynth({
   wave: [
     1, 0.75, 0.5, 0.42, 0.3, 0.24, 0.09, 0.05, 0.11, 0.1, 0.08, 0.07, 0.05,
     0.03, 0.03, 0.04, 0.035, 0.03, 0.025, 0.02, 0.018, 0.016, 0.014, 0.012, 0.01
   ],
+  players: SOLO,
   filter: {
     type: 'closing',
     startHarmonic: 27,
@@ -42,6 +54,7 @@ const acousticPiano = createSynth({
 
 const guitar = createSynth({
   wave: 'sawtooth',
+  players: SOLO,
   filter: {
     type: 'closing',
     startHarmonic: 100,
@@ -66,6 +79,7 @@ const guitar = createSynth({
 
 const overdrivenGuitar = createSynth({
   wave: 'sawtooth',
+  players: SOLO,
   filter: { type: 'open' },
   output: {
     type: 'amp',
@@ -82,6 +96,7 @@ const overdrivenGuitar = createSynth({
 
 const distortionGuitar = createSynth({
   wave: 'sawtooth',
+  players: SOLO,
   filter: { type: 'open' },
   output: {
     type: 'amp',
@@ -98,6 +113,7 @@ const distortionGuitar = createSynth({
 
 const bass = createSynth({
   wave: 'sawtooth',
+  players: SOLO,
   filter: {
     type: 'closing',
     startHarmonic: 100,
@@ -115,10 +131,29 @@ const bass = createSynth({
   gainMultiplier: 1.2
 })
 
+const stringSection = createSynth({
+  wave: 'sawtooth',
+  players: [
+    { cents: -9, delaySeconds: 0 },
+    { cents: 0, delaySeconds: 0.003 },
+    { cents: 9, delaySeconds: 0.007 }
+  ],
+  filter: { type: 'steady', harmonic: 5, lowestHz: 2500 },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.07,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.4
+  },
+  gainMultiplier: 0.43
+})
+
 export const richInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
+  if (STRING_SECTIONS.includes(programNumber)) return stringSection
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar
   if (Spec.GeneralMidiInstrument.isGuitar(programNumber)) return guitar

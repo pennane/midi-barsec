@@ -41,9 +41,20 @@ type ClosingFilter = {
   softestBrightness: number
 }
 
+type SteadyFilter = {
+  type: 'steady'
+  harmonic: number
+  /** Keeps low notes from getting muffled */
+  lowestHz: number
+}
+
+/** Several of them slightly out of tune and time sound like a section */
+type Player = { cents: number; delaySeconds: number }
+
 export type SynthConfig = {
   wave: BasicWave | HarmonicLevels
-  filter: { type: 'open' } | ClosingFilter
+  players: readonly Player[]
+  filter: { type: 'open' } | SteadyFilter | ClosingFilter
   output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
   envelope: Envelope
   gainMultiplier: number
@@ -75,6 +86,18 @@ const createClosingFilter = (
   return filter
 }
 
+const createSteadyFilter = (
+  ctx: PlaybackContext,
+  output: AudioNode,
+  hz: number
+): BiquadFilterNode => {
+  const filter = ctx.audioContext.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(hz, ctx.scheduledTime)
+  filter.connect(output)
+  return filter
+}
+
 /** Hard hits are brighter, not just louder */
 const brightnessOf = (
   { softestBrightness }: ClosingFilter,
@@ -89,6 +112,11 @@ const connectFilter = (
   velocity: number
 ): AudioNode => {
   if (filter.type === 'open') return output
+
+  if (filter.type === 'steady') {
+    const hz = Math.max(baseFrequency * filter.harmonic, filter.lowestHz)
+    return createSteadyFilter(ctx, output, hz)
+  }
 
   const brightHz = baseFrequency * brightnessOf(filter, velocity)
   const endHz = brightHz * filter.endHarmonic
@@ -107,8 +135,11 @@ const createPeriodicWave = (
     new Float32Array([0, ...harmonicLevels])
   )
 
+export const SOLO: readonly Player[] = [{ cents: 0, delaySeconds: 0 }]
+
 export const createSynth = ({
   wave,
+  players,
   filter,
   output,
   envelope: { attack, decay, sustain, release },
@@ -167,20 +198,24 @@ export const createSynth = ({
 
       const input = connectFilter(ctx, gain, filter, baseFrequency, velocity)
 
-      const oscillator = ctx.audioContext.createOscillator()
-      setWave(ctx.audioContext, oscillator)
-      oscillator.frequency.setValueAtTime(
-        baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
-        ctx.scheduledTime
-      )
+      const oscillators = players.map(({ cents, delaySeconds }) => {
+        const oscillator = ctx.audioContext.createOscillator()
+        setWave(ctx.audioContext, oscillator)
+        oscillator.frequency.setValueAtTime(
+          baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
+          ctx.scheduledTime
+        )
+        oscillator.detune.setValueAtTime(cents, ctx.scheduledTime)
 
-      channel.vibratoCents.connect(oscillator.detune)
-      oscillator.connect(input)
-      oscillator.start(ctx.scheduledTime)
+        channel.vibratoCents.connect(oscillator.detune)
+        oscillator.connect(input)
+        oscillator.start(ctx.scheduledTime + delaySeconds)
+        return oscillator
+      })
 
       const note: Note = {
-        sources: [oscillator],
-        pitched: [oscillator],
+        sources: oscillators,
+        pitched: oscillators,
         gain,
         releaseGain,
         baseFrequency,

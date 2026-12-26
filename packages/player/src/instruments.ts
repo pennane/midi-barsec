@@ -2,13 +2,14 @@ import { Spec } from 'parser'
 import { Instrument, SoundStyle } from './models'
 import { richInstrumentForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
-import { createSynth, SynthConfig } from './synth'
+import { createSynth, SOLO, SynthConfig } from './synth'
 
 const createChiptuneSynth = (
   config: Pick<SynthConfig, 'wave' | 'envelope' | 'gainMultiplier'>
 ): Instrument =>
   createSynth({
     ...config,
+    players: SOLO,
     filter: { type: 'open' },
     output: { type: 'clean' }
   })

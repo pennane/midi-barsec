@@ -3,6 +3,9 @@ import { AmpConfig, getOrCreateAmp } from './amp'
 import { Instrument, Note, PlaybackContext } from './models'
 
 const NEARLY_SILENT = 0.001
+/** Starting or stopping a wave any faster is heard as a click */
+const CLICK_FREE_ATTACK_SECONDS = 0.005
+const CLICK_FREE_RELEASE_SECONDS = 0.02
 
 type EnvelopeConfig = {
   attack?: number
@@ -58,9 +61,9 @@ export const createSynth = (config: SynthConfig): Instrument => {
     filter,
     amp,
     envelope: {
-      attack = 0,
+      attack = CLICK_FREE_ATTACK_SECONDS,
       decay = 0,
-      release = 0,
+      release = CLICK_FREE_RELEASE_SECONDS,
       initialGain = 0,
       sustainLevel = 1
     },
@@ -75,14 +78,10 @@ export const createSynth = (config: SynthConfig): Instrument => {
 
       gain.gain.setValueAtTime(initialGain * finalVelocity, ctx.scheduledTime)
 
-      if (attack > 0) {
-        gain.gain.linearRampToValueAtTime(
-          finalVelocity,
-          ctx.scheduledTime + attack
-        )
-      } else {
-        gain.gain.setValueAtTime(finalVelocity, ctx.scheduledTime)
-      }
+      gain.gain.linearRampToValueAtTime(
+        finalVelocity,
+        ctx.scheduledTime + attack
+      )
 
       if (decay > 0) {
         gain.gain.exponentialRampToValueAtTime(
@@ -128,15 +127,13 @@ export const createSynth = (config: SynthConfig): Instrument => {
       return note
     },
     stopNote(ctx, channel, note, { reapplied }) {
-      let stopTime = ctx.scheduledTime
-      if (release > 0 && !reapplied) {
-        stopTime += release
-        note.releaseGain.gain.setValueAtTime(1, ctx.scheduledTime)
-        note.releaseGain.gain.exponentialRampToValueAtTime(
-          NEARLY_SILENT,
-          stopTime
-        )
-      }
+      const fadeSeconds = reapplied ? CLICK_FREE_RELEASE_SECONDS : release
+      const stopTime = ctx.scheduledTime + fadeSeconds
+      note.releaseGain.gain.setValueAtTime(1, ctx.scheduledTime)
+      note.releaseGain.gain.exponentialRampToValueAtTime(
+        NEARLY_SILENT,
+        stopTime
+      )
       for (const oscillator of note.oscillators) oscillator.stop(stopTime)
       channel.notes.delete(note.noteNumber)
     }

@@ -1,9 +1,9 @@
 import { Util } from 'parser'
 import { AmpConfig, getOrCreateAmp } from './amp'
 import { Instrument, Note, PlaybackContext } from './models'
+import { releaseNote } from './releaseNote'
 
 const MIDDLE_C = 60
-const NEARLY_SILENT = 0.001
 const RUNG_OUT_LEVEL = 0.03
 /** Starting or stopping a wave any faster is heard as a click */
 const CLICK_FREE_ATTACK_SECONDS = 0.005
@@ -175,7 +175,8 @@ export const createSynth = (config: SynthConfig): Instrument => {
       oscillator.start(ctx.scheduledTime)
 
       const note: Note = {
-        oscillators: [oscillator],
+        sources: [oscillator],
+        pitched: [oscillator],
         gain,
         releaseGain,
         baseFrequency,
@@ -187,14 +188,7 @@ export const createSynth = (config: SynthConfig): Instrument => {
     },
     stopNote(ctx, channel, note, { reapplied }) {
       const fadeSeconds = reapplied ? CLICK_FREE_RELEASE_SECONDS : release
-      const stopTime = ctx.scheduledTime + fadeSeconds
-      note.releaseGain.gain.setValueAtTime(1, ctx.scheduledTime)
-      note.releaseGain.gain.exponentialRampToValueAtTime(
-        NEARLY_SILENT,
-        stopTime
-      )
-      for (const oscillator of note.oscillators) oscillator.stop(stopTime)
-      channel.notes.delete(note.noteNumber)
+      releaseNote(ctx, channel, note, fadeSeconds)
     }
   }
 }

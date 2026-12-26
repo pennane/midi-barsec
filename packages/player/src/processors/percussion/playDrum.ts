@@ -1,24 +1,8 @@
 import { PlaybackContext } from '../../models'
+import { startNoise } from '../../noise'
 import { Drum, Noise, Tone } from './drumKit'
 
-const NOISE_SECONDS = 2
 const NEARLY_SILENT = 0.001
-
-const createNoise = (audioContext: AudioContext): AudioBuffer => {
-  const { sampleRate } = audioContext
-  const buffer = audioContext.createBuffer(
-    1,
-    sampleRate * NOISE_SECONDS,
-    sampleRate
-  )
-  const samples = buffer.getChannelData(0)
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = Math.random() * 2 - 1
-  }
-  return buffer
-}
-
-let sharedNoise: AudioBuffer | undefined
 
 const createFadeOut = (
   ctx: PlaybackContext,
@@ -62,22 +46,16 @@ const playNoise = (
   volume: number,
   { filter: type, hz, decaySeconds }: Noise
 ) => {
-  sharedNoise ??= createNoise(ctx.audioContext)
-  const source = ctx.audioContext.createBufferSource()
-  source.buffer = sharedNoise
-  source.loop = true
-
   const filter = ctx.audioContext.createBiquadFilter()
   filter.type = type
   filter.frequency.setValueAtTime(hz, ctx.scheduledTime)
 
   const fadeOut = createFadeOut(ctx, volume, decaySeconds)
+  const source = startNoise(ctx)
   source.connect(filter)
   filter.connect(fadeOut)
   fadeOut.connect(output)
 
-  const randomOffset = Math.random() * NOISE_SECONDS
-  source.start(ctx.scheduledTime, randomOffset)
   source.stop(ctx.scheduledTime + decaySeconds)
 }
 

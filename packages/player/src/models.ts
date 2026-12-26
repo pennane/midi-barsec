@@ -61,7 +61,10 @@ export type MidiPlayer = {
 export type Note = {
   gain: GainNode
   releaseGain: GainNode
-  oscillators: OscillatorNode[]
+  /** Everything that has to be stopped */
+  sources: AudioScheduledSourceNode[]
+  /** The ones that follow the pitch bend */
+  pitched: OscillatorNode[]
   noteNumber: number
   baseGain: number
   baseFrequency: number

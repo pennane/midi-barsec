@@ -78,6 +78,7 @@ export const vibratoCentsOf = (oscillator: FakeNode): number =>
 /** Created oscillators are collected in order */
 const createFakeAudio = () => {
   const oscillators: ReturnType<typeof createFakeNode>[] = []
+  const noises: ReturnType<typeof createFakeNode>[] = []
 
   const audioContext = {
     currentTime: 0,
@@ -86,6 +87,15 @@ const createFakeAudio = () => {
     createGain: createFakeNode,
     createStereoPanner: createFakeNode,
     createBiquadFilter: createFakeNode,
+    sampleRate: 10,
+    createBuffer: (_channels: number, length: number) => ({
+      getChannelData: () => new Float32Array(length)
+    }),
+    createBufferSource: () => {
+      const noise = createFakeNode()
+      noises.push(noise)
+      return noise
+    },
     createOscillator: () => {
       const oscillator = createFakeNode()
       oscillators.push(oscillator)
@@ -93,12 +103,12 @@ const createFakeAudio = () => {
     }
   }
 
-  return { audioContext, oscillators, gainNode: createFakeNode() }
+  return { audioContext, oscillators, noises, gainNode: createFakeNode() }
 }
 
 /** For testing single events */
 export const createTestContext = () => {
-  const { audioContext, oscillators, gainNode } = createFakeAudio()
+  const { audioContext, oscillators, noises, gainNode } = createFakeAudio()
 
   const ctx = {
     strategies: {
@@ -120,7 +130,7 @@ export const createTestContext = () => {
     emit: () => {}
   } as unknown as PlaybackContext
 
-  return { ctx, oscillators }
+  return { ctx, oscillators, noises }
 }
 
 type SongEvent = [millisecondsAfterPrevious: number, event: Spec.MidiTrackEvent]

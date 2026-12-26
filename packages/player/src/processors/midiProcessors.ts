@@ -15,7 +15,7 @@ const setPitchBend = (
   const bendMultiplier = Util.pitchBendToMultiplier(pitchBend)
 
   for (const note of channel.notes.values()) {
-    for (const oscillator of note.oscillators) {
+    for (const oscillator of note.pitched) {
       oscillator.frequency.setValueAtTime(
         note.baseFrequency * bendMultiplier,
         ctx.scheduledTime

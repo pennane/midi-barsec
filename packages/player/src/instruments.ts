@@ -1,6 +1,7 @@
 import { Spec } from 'parser'
 import { Instrument, SoundStyle } from './models'
 import { richInstrumentForProgramNumber } from './richInstruments'
+import { seashore } from './soundEffects'
 import { createSynth } from './synth'
 
 export const silent = createSynth({
@@ -216,6 +217,9 @@ export const instruments = {
 const isReverseCymbal = (programNumber: number): boolean =>
   programNumber === Spec.GeneralMidiInstrument.Instrument.ReverseCymbal
 
+const isSeashore = (programNumber: number): boolean =>
+  programNumber === Spec.GeneralMidiInstrument.Instrument.Seashore
+
 const chiptuneInstrumentForProgramNumber = (
   programNumber: number
 ): Instrument => {
@@ -242,6 +246,7 @@ const chiptuneInstrumentForProgramNumber = (
     [Spec.GeneralMidiInstrument.isEthnic, instruments.groups.ethnic],
     [isReverseCymbal, () => silent],
     [Spec.GeneralMidiInstrument.isPercussive, instruments.groups.percussive],
+    [isSeashore, () => seashore],
     [Spec.GeneralMidiInstrument.isSoundEffects, instruments.groups.soundEffects]
   ]
 

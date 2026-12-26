@@ -88,8 +88,8 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     for (const channel of this.state.playbackContext.channels.values()) {
       for (const note of channel.notes.values()) {
         try {
-          for (const oscillator of note.oscillators) {
-            oscillator.stop(this.audioContext.currentTime)
+          for (const source of note.sources) {
+            source.stop(this.audioContext.currentTime)
           }
         } catch {}
       }

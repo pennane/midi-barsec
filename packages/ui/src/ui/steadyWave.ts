@@ -77,6 +77,14 @@ export const pickSteadyPart = (
 /** 0.0–1.0. Quiet sounds are drawn taller than they are, as ears hear them */
 export const heightOf = (peak: number): number => Math.sqrt(peak / (1 + peak))
 
+/** Removes overtones too fast to draw, which look like jagged steps */
+export const smoothed = (samples: Float32Array): Float32Array =>
+  samples.map((sample, i) => {
+    const before = samples[i - 1] ?? sample
+    const after = samples[i + 1] ?? sample
+    return (before + 2 * sample + after) / 4
+  })
+
 export const peakOf = (samples: Float32Array): number =>
   samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0)
 

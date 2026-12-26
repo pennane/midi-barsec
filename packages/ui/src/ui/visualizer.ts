@@ -8,6 +8,7 @@ import {
   isSilent,
   peakOf,
   pickSteadyPart,
+  smoothed,
   visibleLength
 } from './steadyWave'
 import { currentTheme } from './theme'
@@ -26,6 +27,8 @@ const MAX_GRID_CYCLES = 10
 type WaveStyle = {
   lineWidth: number
   silentOpacity: number
+  /** Not for drums, their noise would shrink */
+  isSmooth: boolean
 }
 type Wave = WaveStyle & {
   analyser: AnalyserNode
@@ -55,11 +58,14 @@ const createWave = (analyser: AnalyserNode, style: WaveStyle): Wave => {
   }
 }
 
-const createOutputWave = (output: Output, lineWidth: number): OutputWave => {
+const createOutputWave = (
+  output: Output,
+  style: Omit<WaveStyle, 'silentOpacity'>
+): OutputWave => {
   const analyser = output.sound.context.createAnalyser()
   output.sound.connect(analyser)
   const wave = createWave(analyser, {
-    lineWidth,
+    ...style,
     silentOpacity: SILENT_CHANNEL_OPACITY
   })
   return { ...wave, output }
@@ -120,7 +126,10 @@ const drawWave = (
   { wave, color, isHeard }: PaintedWave,
   { x, y, width, height }: Area
 ) => {
-  const { drawnSamples, lineWidth } = wave
+  const { lineWidth, isSmooth } = wave
+  const drawnSamples = isSmooth
+    ? smoothed(wave.drawnSamples)
+    : wave.drawnSamples
   const peak = peakOf(drawnSamples)
   const zoom = peak > 0 ? heightOf(peak) / peak : 0
 
@@ -129,12 +138,14 @@ const drawWave = (
   ctx.lineJoin = 'round'
   ctx.strokeStyle = color
   ctx.globalAlpha = isHeard ? wave.opacity : SILENCED_OPACITY
-  drawnSamples.forEach((sample, i) => {
-    ctx.lineTo(
-      x + (i / drawnSamples.length) * width,
-      y + (0.5 + (sample * zoom) / 2) * height
-    )
-  })
+  const xOf = (i: number) => x + (i / drawnSamples.length) * width
+  const yOf = (i: number) => y + (0.5 + (drawnSamples[i] * zoom) / 2) * height
+  ctx.moveTo(xOf(0), yOf(0))
+  for (let i = 1; i < drawnSamples.length - 1; i++) {
+    const halfwayX = (xOf(i) + xOf(i + 1)) / 2
+    const halfwayY = (yOf(i) + yOf(i + 1)) / 2
+    ctx.quadraticCurveTo(xOf(i), yOf(i), halfwayX, halfwayY)
+  }
   ctx.stroke()
 }
 
@@ -162,15 +173,19 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
 export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
   const combinedWave = createWave(analyser, {
     lineWidth: 2,
-    silentOpacity: 1
+    silentOpacity: 1,
+    isSmooth: false
   })
   const channelWaves = player.outputs.channels.map((output) =>
-    createOutputWave(output, 2)
+    createOutputWave(output, { lineWidth: 2, isSmooth: true })
   )
   const drumWaves = new Map(
     DRUM_GROUPS.map((group) => [
       group,
-      createOutputWave(player.outputs.drums[group], 1)
+      createOutputWave(player.outputs.drums[group], {
+        lineWidth: 1,
+        isSmooth: false
+      })
     ])
   )
 

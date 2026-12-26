@@ -58,7 +58,7 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
 
   const editButton = document.createElement('button')
   editButton.className = 'song-action'
-  editButton.textContent = 'rename'
+  editButton.textContent = 'edit'
   editButton.ariaLabel = `Edit ${song.title}`
   editButton.addEventListener('click', () => openSongEditor(playlist, song))
 

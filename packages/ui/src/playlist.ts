@@ -7,7 +7,7 @@ import {
   Song,
   updateSong
 } from './songStorage'
-import { readFileName } from './songTitle'
+import { readFileName, SongTitle } from './songTitle'
 
 const LAST_SONG_ID = 'lastSongId'
 const NEAR_START_SECONDS = 3
@@ -47,9 +47,9 @@ export class Playlist {
     this.onChange()
   }
 
-  async rename(song: Song, title: string): Promise<void> {
-    await updateSong({ ...song, title })
-    song.title = title
+  async edit(song: Song, songTitle: SongTitle): Promise<void> {
+    await updateSong({ ...song, ...songTitle })
+    Object.assign(song, songTitle)
     this.onChange()
   }
 

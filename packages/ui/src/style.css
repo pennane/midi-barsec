@@ -571,6 +571,12 @@ label.part-name::after {
   gap: 1rem;
 }
 
+#song-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
 #song-editor input {
   padding-bottom: 0.4rem;
   border-bottom: 1px solid var(--track-color);

@@ -263,7 +263,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
         drawOverlay(paint([combinedWave], colors.instruments))
         break
       case 'overlay':
-        drawOverlay([...paintedInstruments, ...paintedDrums])
+        drawOverlay([...paintedDrums, ...paintedInstruments])
         break
       case 'grid':
         drawGrid(paintedInstruments, paintedDrums)

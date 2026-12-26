@@ -17,6 +17,7 @@ const B4 = 71
 const DRUM_CHANNEL = 9
 const BASS_DRUM = 36
 const HI_HAT = 42
+const LOW_TOM = 45
 const half = 64 / 127
 
 test('a finished song stops, and plays again from the start', async () => {
@@ -64,7 +65,7 @@ test('a channel keeps its output when playback restarts', async () => {
     [0, noteOn(A4, 1)],
     [500, endOfTrack()]
   )
-  player.outputs.channels[0].gain.value = 0
+  player.setHeard(player.outputs.channels[0], false)
 
   await player.play()
   player.seek(0)
@@ -135,6 +136,28 @@ test('pausing silences queued drums', async () => {
 
   player.pause()
   expect(loudnessOf(oscillators[0])).toBe(0)
+})
+
+test('silencing one drum leaves the others, also after seeking', async () => {
+  const { player, oscillators } = await createTestPlayer(
+    [0, noteOn(BASS_DRUM, DRUM_CHANNEL)],
+    [0, noteOn(LOW_TOM, DRUM_CHANNEL)],
+    [500, endOfTrack()]
+  )
+  const [kick, tom] = [0, 1]
+  player.setHeard(player.outputs.drums.kick, false)
+
+  await player.play()
+  expect(loudnessOf(oscillators[kick])).toBe(0)
+  expect(loudnessOf(oscillators[tom])).toBeGreaterThan(0)
+
+  player.seek(0)
+  const [kickAfterSeek, tomAfterSeek] = oscillators.slice(-2)
+  expect(loudnessOf(kickAfterSeek)).toBe(0)
+  expect(loudnessOf(tomAfterSeek)).toBeGreaterThan(0)
+
+  player.setHeard(player.outputs.drums.kick, true)
+  expect(loudnessOf(kickAfterSeek)).toBeGreaterThan(0)
 })
 
 test('a queued note tells where and when it will be heard', async () => {

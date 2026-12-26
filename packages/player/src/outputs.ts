@@ -5,10 +5,16 @@ import {
   drumGroupsWithNotes
 } from './processors/percussion/drumGroups'
 
-/** Stay the same for every song, so they can be listened to from outside */
+/** The sound can be watched even while the gate keeps it from being heard */
+export type Output = {
+  sound: GainNode
+  gate: GainNode
+}
+
+/** Stay the same for every song, so they can be watched from outside */
 export type Outputs = {
-  channels: readonly GainNode[]
-  drums: Record<DrumGroup, GainNode>
+  channels: readonly Output[]
+  drums: Record<DrumGroup, Output>
 }
 
 export type UsedOutputs = {
@@ -16,25 +22,32 @@ export type UsedOutputs = {
   drums: readonly DrumGroup[]
 }
 
+const createOutput = (audioContext: AudioContext): Output => {
+  const sound = audioContext.createGain()
+  const gate = audioContext.createGain()
+  sound.connect(gate)
+  return { sound, gate }
+}
+
 export function createOutputs(
   audioContext: AudioContext,
   destination: AudioNode
 ): Outputs {
   const channels = Array.from({ length: CHANNEL_COUNT }, () => {
-    const output = audioContext.createGain()
-    output.connect(destination)
+    const output = createOutput(audioContext)
+    output.gate.connect(destination)
     return output
   })
 
   return {
     channels,
     drums: {
-      kick: audioContext.createGain(),
-      snare: audioContext.createGain(),
-      toms: audioContext.createGain(),
-      hiHat: audioContext.createGain(),
-      cymbals: audioContext.createGain(),
-      percussion: audioContext.createGain()
+      kick: createOutput(audioContext),
+      snare: createOutput(audioContext),
+      toms: createOutput(audioContext),
+      hiHat: createOutput(audioContext),
+      cymbals: createOutput(audioContext),
+      percussion: createOutput(audioContext)
     }
   }
 }

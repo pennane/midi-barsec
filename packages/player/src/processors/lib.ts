@@ -34,7 +34,7 @@ export function getOrCreateChannel(
   const gain = ctx.audioContext.createGain()
   const panner = ctx.audioContext.createStereoPanner()
   panner.connect(gain)
-  gain.connect(ctx.outputs.channels[channelIndex])
+  gain.connect(ctx.outputs.channels[channelIndex].sound)
 
   const vibratoCents = ctx.audioContext.createGain()
   vibratoCents.gain.value = 0

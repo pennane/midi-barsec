@@ -1,4 +1,4 @@
-import { DRUM_GROUPS, MidiPlayer } from 'player'
+import { DRUM_GROUPS, MidiPlayer, Output } from 'player'
 import { PALETTES } from './palettes'
 import { createSavedChoice } from './savedChoice'
 import {
@@ -52,9 +52,9 @@ const createWave = (analyser: AnalyserNode, style: WaveStyle): Wave => {
   }
 }
 
-const createOutputWave = (output: AudioNode, lineWidth: number): Wave => {
-  const analyser = output.context.createAnalyser()
-  output.connect(analyser)
+const createOutputWave = ({ sound }: Output, lineWidth: number): Wave => {
+  const analyser = sound.context.createAnalyser()
+  sound.connect(analyser)
   return createWave(analyser, {
     lineWidth,
     silentOpacity: SILENT_CHANNEL_OPACITY
@@ -210,7 +210,7 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
     ])
   )
 
-  const waveByOutput = new Map<AudioNode, Wave>([
+  const waveByOutput = new Map<Output, Wave>([
     ...player.outputs.channels.map(
       (output, channel) => [output, channelWaves[channel]] as const
     ),

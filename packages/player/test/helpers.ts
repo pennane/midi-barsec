@@ -25,6 +25,9 @@ const createFakeParam = (value: number) => ({
   },
   exponentialRampToValueAtTime(value: number, time: number) {
     this.linearRampToValueAtTime(value, time)
+  },
+  setTargetAtTime(value: number, time: number) {
+    this.setValueAtTime(value, time)
   }
 })
 
@@ -43,7 +46,7 @@ const createFakeNode = () => ({
   },
   /** A disconnected node is not heard */
   disconnect() {
-    this.gain.value = 0
+    this.output = { gain: { value: 0 } }
   },
   startedAt: 0,
   start(time: number) {

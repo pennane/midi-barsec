@@ -1,7 +1,7 @@
 import { MidiParser, Spec } from 'parser'
 import { AmpConfig } from './amp'
 import { Subscriber } from './eventEmitter'
-import { Outputs, UsedOutputs } from './outputs'
+import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './processors/percussion/drumGroups'
 
 export type MidiPlayerEventMap = {
@@ -17,7 +17,7 @@ export type MidiPlayerEventMap = {
   }
   /** Sent when the note is queued, so usually before it is heard */
   noteQueued: {
-    output: AudioNode
+    output: Output
     startSeconds: number
   }
   /** The song played to its end */
@@ -49,6 +49,7 @@ export type MidiPlayer = {
   outputs: Outputs
   /** The ones the loaded song plays something on */
   usedOutputs(): UsedOutputs
+  setHeard(output: Output, isHeard: boolean): void
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {

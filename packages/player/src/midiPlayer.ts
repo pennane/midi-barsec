@@ -1,6 +1,6 @@
 import { MidiParser } from 'parser'
 import { startClock } from './clock'
-import { SCHEDULE_AHEAD_TIME } from './constants'
+import { CLICK_FREE_GATE_SECONDS, SCHEDULE_AHEAD_TIME } from './constants'
 import { processEvent } from './eventProcessors'
 
 import { Emitter } from './eventEmitter'
@@ -16,7 +16,7 @@ import {
   MidiPlayerStrategies,
   PlayerState
 } from './models'
-import { createOutputs, Outputs } from './outputs'
+import { createOutputs, Output, Outputs } from './outputs'
 
 function createInitialState(): PlayerState {
   return {
@@ -185,6 +185,14 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   usedOutputs() {
     return this.state.usedOutputs
+  }
+
+  setHeard({ gate }: Output, isHeard: boolean) {
+    gate.gain.setTargetAtTime(
+      isHeard ? 1 : 0,
+      this.audioContext.currentTime,
+      CLICK_FREE_GATE_SECONDS
+    )
   }
 
   position() {

@@ -63,7 +63,7 @@ export function drumGroupsWithNotes(midi: MidiParser): DrumGroup[] {
   return DRUM_GROUPS.filter((group) => groups.has(group))
 }
 
-/** Drums are heard through their channel, their own output is for watching */
+/** Drums go through their own output first, and then through their channel */
 export function getOrCreateDrumBus(
   ctx: PlaybackContext,
   channelIndex: number,
@@ -73,8 +73,10 @@ export function getOrCreateDrumBus(
   if (existing) return existing
 
   const bus = ctx.audioContext.createGain()
-  bus.connect(ctx.outputs.drums[group])
-  bus.connect(getOrCreateChannel(ctx, channelIndex).panner)
+  const { sound, gate } = ctx.outputs.drums[group]
+  bus.connect(sound)
+  gate.disconnect() // from the channel of the previous playback
+  gate.connect(getOrCreateChannel(ctx, channelIndex).panner)
   ctx.drumBuses.set(group, bus)
   return bus
 }

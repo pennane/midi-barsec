@@ -38,6 +38,10 @@
     </section>
   </aside>
   <aside id="sidebar" aria-label="Songs">
+    <div id="song-list-top">
+      <input id="song-search" type="search" placeholder="search" aria-label="Search songs" autocomplete="off" />
+      <div id="song-columns"></div>
+    </div>
     <ul id="song-list"></ul>
   </aside>
   <dialog id="song-editor" aria-label="Edit song">
@@ -55,6 +59,7 @@
         <input id="song-year-input" autocomplete="off" inputmode="numeric" pattern="[0-9]{4}" title="Four digits" />
       </label>
       <small id="song-file-name"></small>
+      <small id="song-details"></small>
       <div>
         <button type="button" id="song-editor-cancel">Cancel</button>
         <button>Save</button>

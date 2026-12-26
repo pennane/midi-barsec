@@ -198,14 +198,61 @@ button:disabled {
 
 #sidebar {
   left: 0;
-  width: min(100vw, 22rem);
-  padding: 0.5rem var(--edge);
+  width: min(100vw, 21rem);
+  padding: 0 var(--edge) 0.5rem;
 }
 
 #settings {
   right: 0;
   width: min(100vw, 22rem);
   padding: 0.5rem var(--edge);
+}
+
+#song-list-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0 1rem;
+  background: var(--background);
+}
+
+#song-search {
+  width: 100%;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--track-color);
+  outline: none;
+  cursor: text;
+}
+
+#song-search:focus {
+  border-color: var(--accent);
+}
+
+#song-columns,
+.song-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  column-gap: 0.75rem;
+  align-items: baseline;
+  text-align: left;
+}
+
+#song-columns,
+.song-artist,
+.song-time,
+.song-action {
+  font-size: 0.875rem;
+}
+
+#song-columns button {
+  text-align: inherit;
+  opacity: 0.6;
+}
+
+#song-columns .current {
+  color: var(--accent);
+  opacity: 1;
 }
 
 #song-list {
@@ -215,48 +262,62 @@ button:disabled {
 #song-list li {
   position: relative;
   display: flex;
-  align-items: start;
+  align-items: baseline;
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.7rem;
 }
 
 .song-play {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  text-align: left;
+  grid-template-rows: 1.1rem 1.1rem;
+  row-gap: 0.1rem;
 }
 
-.song-name {
-  width: 100%;
+.song-title,
+.song-artist {
+  grid-column: 1;
   overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.song-play .song-title {
   font-weight: 550;
   letter-spacing: -0.05rem;
 }
 
-.current .song-name {
-  color: var(--accent);
-}
-
-.song-play small,
+.song-play > :not(.song-title),
 .song-action {
-  font-size: 0.875rem;
   color: var(--foreground);
   opacity: 0.6;
 }
 
-/* Lies over the end of the name, so that showing it moves nothing */
+.song-artist {
+  grid-row: 2;
+}
+
+.song-time {
+  grid-area: 1 / 2;
+}
+
+#song-list .song-time,
+#song-columns .song-time {
+  text-align: right;
+}
+
+.current .song-title {
+  color: var(--accent);
+}
+
+/* Lies in the free end of the artist's line, so showing it moves nothing */
 .song-actions {
   position: absolute;
-  top: -0.3rem;
+  bottom: 0.25rem;
   right: 0;
   display: flex;
   gap: 0.75rem;
-  padding: 0.3rem 0 0.3rem 0.75rem;
+  padding-left: 0.75rem;
   background: var(--background);
   opacity: 0;
 }

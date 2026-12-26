@@ -11,6 +11,7 @@ const artistInput = document.getElementById(
 ) as HTMLInputElement
 const yearInput = document.getElementById('song-year-input') as HTMLInputElement
 const fileName = document.getElementById('song-file-name')!
+const details = document.getElementById('song-details')!
 const cancelButton = document.getElementById('song-editor-cancel')!
 
 export function openSongEditor(playlist: Playlist, song: Song): void {
@@ -18,6 +19,11 @@ export function openSongEditor(playlist: Playlist, song: Song): void {
   artistInput.value = song.artist ?? ''
   yearInput.value = String(song.year ?? '')
   fileName.textContent = song.fileName
+
+  const { channelCount, initialBpm } = song.details
+  const channels = channelCount === 1 ? 'channel' : 'channels'
+  details.textContent = `${channelCount} ${channels} · ${initialBpm} bpm`
+
   form.onsubmit = () => {
     void playlist.edit(song, {
       title: titleInput.value.trim() || song.title,

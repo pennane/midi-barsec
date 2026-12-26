@@ -1,5 +1,6 @@
 import { createMidiParser, readSongDetails } from 'parser'
 import { MidiPlayer, outputOf, Part, SoundChoice } from 'player'
+import { formatOrder, parseOrder, SongOrder, sortSongs } from './songOrder'
 import {
   addSong,
   listSongs,
@@ -10,6 +11,7 @@ import {
 import { readFileName, SongTitle } from './songTitle'
 
 const LAST_SONG_ID = 'lastSongId'
+const SONG_ORDER = 'songOrder'
 const NEAR_START_SECONDS = 3
 
 const isSameFile = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
@@ -21,6 +23,7 @@ const isSameFile = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
 export class Playlist {
   songs: Song[] = []
   current?: Song
+  order = parseOrder(localStorage.getItem(SONG_ORDER))
   onChange = () => {}
 
   constructor(private readonly player: MidiPlayer) {
@@ -32,6 +35,16 @@ export class Playlist {
     const lastSongId = Number(localStorage.getItem(LAST_SONG_ID))
     const song = this.songs.find(({ id }) => id === lastSongId) ?? this.songs[0]
     if (song) await this.select(song)
+  }
+
+  sortedSongs(): Song[] {
+    return sortSongs(this.songs, this.order)
+  }
+
+  setOrder(order: SongOrder): void {
+    this.order = order
+    localStorage.setItem(SONG_ORDER, formatOrder(order))
+    this.onChange()
   }
 
   findDuplicate(file: ArrayBuffer): Song | undefined {
@@ -106,8 +119,9 @@ export class Playlist {
   }
 
   neighbor(offset: 1 | -1): Song | undefined {
-    const index = this.songs.findIndex(({ id }) => id === this.current?.id)
-    return this.songs[index + offset]
+    const songs = this.sortedSongs()
+    const index = songs.findIndex(({ id }) => id === this.current?.id)
+    return songs[index + offset]
   }
 
   private async select(song: Song): Promise<void> {

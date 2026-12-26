@@ -1,7 +1,8 @@
 import { MidiPlayer } from 'player'
-import { initFileSelector } from './fileSelector'
+import { Playlist } from '../playlist'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
+import { initSidebar } from './sidebar'
 import { initStrategyControl } from './strategyControl'
 import { initTextAnnouncer } from './textAnnouncer'
 import { initVisualizer } from './visualizer'
@@ -9,11 +10,12 @@ import { initVolumeControl } from './volumeControl'
 
 export function initUi(
   player: MidiPlayer,
+  playlist: Playlist,
   gainNode: GainNode,
   analyserNode: AnalyserNode
 ) {
   initProgressBar(player)
-  initFileSelector(player)
+  initSidebar(playlist)
   initPlaybackController(player)
   initStrategyControl(player)
   initTextAnnouncer(player)

@@ -1,0 +1,84 @@
+import { createMidiParser, readSongDetails } from 'parser'
+import { MidiPlayer } from 'player'
+import { addSong, listSongs, removeSong, Song } from './songStorage'
+
+const LAST_SONG_ID = 'lastSongId'
+const NEAR_START_SECONDS = 3
+
+const isSameFile = (a: ArrayBuffer, b: ArrayBuffer): boolean => {
+  if (a.byteLength !== b.byteLength) return false
+  const bytes = new Uint8Array(b)
+  return new Uint8Array(a).every((byte, i) => byte === bytes[i])
+}
+
+export class Playlist {
+  songs: Song[] = []
+  current?: Song
+  onChange = () => {}
+
+  constructor(private readonly player: MidiPlayer) {
+    player.addEventListener('ended', () => void this.next())
+  }
+
+  async restore(): Promise<void> {
+    this.songs = await listSongs()
+    const lastSongId = Number(localStorage.getItem(LAST_SONG_ID))
+    const song = this.songs.find(({ id }) => id === lastSongId) ?? this.songs[0]
+    if (song) await this.select(song)
+  }
+
+  async add(name: string, file: ArrayBuffer): Promise<void> {
+    if (this.songs.some((song) => isSameFile(song.file, file))) return
+
+    const details = readSongDetails(createMidiParser(file))
+    if (details.channelCount === 0) throw new Error('The song has no notes')
+
+    this.songs.push(await addSong({ name, details, file }))
+    this.onChange()
+  }
+
+  async remove(song: Song): Promise<void> {
+    await removeSong(song.id)
+
+    if (song === this.current) {
+      const wasPlaying = this.player.isPlaying()
+      const replacement = this.neighbor(1) ?? this.neighbor(-1)
+      this.player.pause()
+      this.current = undefined
+      if (replacement) await this.select(replacement)
+      if (replacement && wasPlaying) await this.player.play()
+    }
+
+    this.songs = this.songs.filter(({ id }) => id !== song.id)
+    this.onChange()
+  }
+
+  async play(song: Song): Promise<void> {
+    await this.select(song)
+    await this.player.play()
+  }
+
+  async next(): Promise<void> {
+    const song = this.neighbor(1)
+    if (song) await this.play(song)
+  }
+
+  async previous(): Promise<void> {
+    const song = this.neighbor(-1)
+    const isNearStart = this.player.position().currentTime < NEAR_START_SECONDS
+    if (song && isNearStart) await this.play(song)
+    else this.player.seek(0)
+  }
+
+  neighbor(offset: 1 | -1): Song | undefined {
+    const index = this.songs.findIndex(({ id }) => id === this.current?.id)
+    return this.songs[index + offset]
+  }
+
+  private async select(song: Song): Promise<void> {
+    await this.player.load(createMidiParser(song.file))
+    this.current = song
+    localStorage.setItem(LAST_SONG_ID, String(song.id))
+    this.onChange()
+  }
+}

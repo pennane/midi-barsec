@@ -3,7 +3,11 @@ import { MidiPlayer, MidiPlayerEventMap } from 'player'
 const target = document.getElementById('announcer')!
 
 function announce(event: MidiPlayerEventMap['announcement']) {
-  const formatted = event.text.trim()
+  showToast(event.text)
+}
+
+export function showToast(text: string): void {
+  const formatted = text.trim()
   if (!formatted) return
   const toast = document.createElement('div')
   toast.textContent = formatted

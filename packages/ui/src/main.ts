@@ -1,11 +1,10 @@
 import { createMidiParser } from 'parser'
 import { createPlayer } from 'player'
+import { Playlist } from './playlist.ts'
 import './style.css'
 import { initUi } from './ui/index.ts'
 
 import defaultMidiFile from './chaozfantasy.mid?arraybuffer'
-
-const defaultMidi = createMidiParser(defaultMidiFile)
 
 const audioContext = new (window.AudioContext ||
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,6 +34,21 @@ splitterGain.connect(masterGain)
 masterGain.connect(compressor)
 compressor.connect(volumeGain)
 
-void createPlayer(audioContext, splitterGain)
-  .load(defaultMidi)
-  .then((player) => initUi(player, volumeGain, analyserNode))
+const player = createPlayer(audioContext, splitterGain)
+const playlist = new Playlist(player)
+
+async function start(): Promise<void> {
+  await player.load(createMidiParser(defaultMidiFile))
+  try {
+    await playlist.restore()
+    if (playlist.songs.length === 0) {
+      await playlist.add('chaozfantasy', defaultMidiFile)
+      await playlist.restore()
+    }
+  } catch (error) {
+    console.error('Failed to open the saved songs:', error)
+  }
+  initUi(player, playlist, volumeGain, analyserNode)
+}
+
+void start()

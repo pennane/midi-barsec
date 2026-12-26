@@ -142,6 +142,178 @@ input[type='range']::-moz-range-thumb:hover {
   font-size: 0.8rem;
 }
 
+h1,
+h2,
+button,
+label,
+small,
+footer,
+.song-name,
+.toast,
+#time-display > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.icon {
+  display: block;
+  width: 0.75rem;
+  fill: currentColor;
+}
+
+button {
+  padding: 0.25rem;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+button:focus-visible,
+.add-songs:has(:focus-visible) {
+  outline: 2px solid rgb(from var(--foreground) r g b / 0.5);
+}
+
+#sidebar-toggle {
+  position: fixed;
+  top: 0.75rem;
+  left: 1.25rem;
+  z-index: 30;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  opacity: 0.25;
+}
+
+#sidebar-toggle:hover,
+#sidebar-toggle[aria-expanded='true'],
+#sidebar-toggle:has(+ #settings:hover) {
+  opacity: 1;
+}
+
+/* Leaves room for the toggle, and centers the row on it */
+#settings::before,
+#sidebar header::before {
+  content: '';
+  width: 1.25rem;
+  height: 2rem;
+}
+
+#settings h1,
+#sidebar h2 {
+  margin: 0;
+  margin-right: auto;
+}
+
+#sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  width: min(85vw, 20rem);
+  display: none;
+  flex-direction: column;
+  background: var(--bg-primary);
+  border-right: 1px solid rgb(from var(--foreground) r g b / 0.15);
+  font-size: 0.8rem;
+}
+
+#sidebar.open {
+  display: flex;
+}
+
+#sidebar header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.75rem;
+}
+
+#sidebar h2 {
+  font-size: inherit;
+}
+
+.add-songs {
+  padding: 0.5rem;
+  border: 1px solid rgb(from var(--foreground) r g b / 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#song-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#song-list {
+  flex: 1;
+  margin: 0;
+  padding: 0 0.75rem 1rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#song-list li {
+  display: flex;
+  align-items: center;
+  border-radius: 4px;
+}
+
+#song-list li:hover,
+#song-list li.current {
+  background: rgb(from var(--foreground) r g b / 0.08);
+}
+
+#song-list li.current .song-name {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.song-play {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+
+.song-play small {
+  opacity: 0.6;
+}
+
+.song-name {
+  width: 100%;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-remove {
+  padding: 0.5rem 0.75rem;
+  opacity: 0;
+}
+
+li:hover > .song-remove,
+.song-remove:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .song-remove {
+    opacity: 0.6;
+  }
+}
+
 /* Main Content */
 #display {
   position: relative;
@@ -220,19 +392,19 @@ canvas {
 #announcer {
   position: fixed;
   bottom: 2rem;
-  left: 1rem;
+  right: 1rem;
   pointer-events: none;
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   min-width: 10rem;
 }
 
 .toast {
   background: rgb(from var(--shadow) r g b / 0.8);
   color: var(--foreground);
-  padding: 0.5em 1em;
+  padding: 0.75em 1em;
   margin-top: 0.5em;
   border-radius: 0.25em;
   font-family: sans-serif;

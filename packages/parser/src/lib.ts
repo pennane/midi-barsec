@@ -57,11 +57,11 @@ export function calculateMidiDuration(
   let tickDuration = calculateTickDuration(currentTempo, division)
 
   for (const { event, deltaTime } of reader) {
+    totalTime += deltaTime * tickDuration
     if (isTempoEvent(event)) {
       currentTempo = readUint24BE(event.data, 0)
       tickDuration = calculateTickDuration(currentTempo, division)
     }
-    totalTime += deltaTime * tickDuration
   }
 
   return totalTime

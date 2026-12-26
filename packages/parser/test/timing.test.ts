@@ -16,3 +16,10 @@ test('the wait before a skipped sysex event is kept', () => {
 
   expect(midi.duration()).toBe(0.5) // one beat at the default 120 bpm
 })
+
+test('a tempo change does not affect the time before it', () => {
+  const setTempoTo60Bpm = [0xff, 0x51, 3, 0x0f, 0x42, 0x40]
+  const midi = parseTrack(96, ...setTempoTo60Bpm, 96, ...END_OF_TRACK)
+
+  expect(midi.duration()).toBe(0.5 + 1)
+})

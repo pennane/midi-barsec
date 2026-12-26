@@ -1,12 +1,14 @@
 import { MidiPlayer } from 'player'
 import { createSavedChoice } from './savedChoice'
-import { isSilent, pickSteadyPart } from './steadyWave'
+import { isSilent, peakOf, pickSteadyPart } from './steadyWave'
 
 /** Looking further back would find steadier waves, but show old notes */
 const SAMPLE_COUNT = 2048
 const DRAWN_SAMPLE_COUNT = 1024
 const SILENT_CHANNEL_OPACITY = 0.15
 const FADE_PER_FRAME = 0.03
+const CHANNEL_ZOOM = 1.6
+const ZOOM_RECOVERY_PER_FRAME = 0.02
 const GRID_GAP = 16
 const COMBINED_COLOR = '#006aff'
 /** Keeps neighboring channels far apart on the color wheel */
@@ -15,29 +17,34 @@ const HUE_STEP_DEGREES = 137.5
 type Wave = {
   analyser: AnalyserNode
   color: string
-  drawnSamples: Uint8Array
+  drawnSamples: Float32Array
   opacity: number
   silentOpacity: number
+  zoom: number
+  maxZoom: number
 }
 type Area = { x: number; y: number; width: number; height: number }
 
 const display = document.getElementById('display')!
 const canvas = document.createElement('canvas')
 const ctx = canvas.getContext('2d')!
-const samples = new Uint8Array(SAMPLE_COUNT)
+const samples = new Float32Array(SAMPLE_COUNT)
 
 const createWave = (
   analyser: AnalyserNode,
   color: string,
-  silentOpacity: number
+  silentOpacity: number,
+  maxZoom: number
 ): Wave => {
   analyser.fftSize = SAMPLE_COUNT
   return {
     analyser,
     color,
-    drawnSamples: new Uint8Array(DRAWN_SAMPLE_COUNT),
+    drawnSamples: new Float32Array(DRAWN_SAMPLE_COUNT),
     opacity: silentOpacity,
-    silentOpacity
+    silentOpacity,
+    zoom: maxZoom,
+    maxZoom
   }
 }
 
@@ -48,7 +55,8 @@ const createChannelWave = (output: AudioNode, channel: number): Wave => {
   return createWave(
     analyser,
     `oklch(0.75 0.17 ${hue})`,
-    SILENT_CHANNEL_OPACITY
+    SILENT_CHANNEL_OPACITY,
+    CHANNEL_ZOOM
   )
 }
 
@@ -67,11 +75,21 @@ const clearCanvas = (aspectRatio: number) => {
   return { width, height }
 }
 
+/** Shrinks at once when the wave would not fit, and grows back slowly */
+const nextZoom = ({ zoom, maxZoom, drawnSamples }: Wave): number => {
+  const fittingZoom = Math.min(maxZoom, 1 / peakOf(drawnSamples))
+  return Math.min(
+    fittingZoom,
+    zoom + (maxZoom - zoom) * ZOOM_RECOVERY_PER_FRAME
+  )
+}
+
 const updateWave = (wave: Wave, isSteady: boolean) => {
-  wave.analyser.getByteTimeDomainData(samples)
+  wave.analyser.getFloatTimeDomainData(samples)
   wave.drawnSamples = isSteady
     ? pickSteadyPart(samples, wave.drawnSamples).slice()
     : samples.slice(-DRAWN_SAMPLE_COUNT)
+  wave.zoom = nextZoom(wave)
   wave.opacity = isSilent(wave.drawnSamples)
     ? Math.max(wave.silentOpacity, wave.opacity - FADE_PER_FRAME)
     : 1
@@ -86,7 +104,7 @@ const drawWave = (wave: Wave, { x, y, width, height }: Area) => {
   wave.drawnSamples.forEach((sample, i) => {
     ctx.lineTo(
       x + (i / DRAWN_SAMPLE_COUNT) * width,
-      y + (sample / 256) * height
+      y + (0.5 + (sample * wave.zoom) / 2) * height
     )
   })
   ctx.stroke()
@@ -117,7 +135,7 @@ const drawGrid = (waves: Wave[]) => {
 }
 
 export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
-  const combinedWave = createWave(analyser, COMBINED_COLOR, 1)
+  const combinedWave = createWave(analyser, COMBINED_COLOR, 1, 1)
   const channelWaves = player.channelOutputs.map(createChannelWave)
 
   const view = createSavedChoice(

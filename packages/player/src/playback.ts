@@ -9,7 +9,7 @@ import {
   PlaybackContext,
   PlayerState
 } from './models'
-import { findUsedOutputs, Outputs } from './outputs'
+import { findUsedOutputs, Outputs, resetReverbSends } from './outputs'
 import {
   isEffectiveNoteOff,
   isEffectiveNoteOn,
@@ -79,6 +79,8 @@ function createPlaybackContext(
 
   const now = audioContext.currentTime
   const startingSeconds = position * midi.duration()
+
+  resetReverbSends(outputs, now)
 
   const vibrato = new OscillatorNode(audioContext, { frequency: VIBRATO_HZ })
   vibrato.start()

@@ -17,6 +17,7 @@ import {
   PlayerState
 } from './models'
 import { createOutputs, Output, Outputs } from './outputs'
+import { createReverb, Reverb } from './reverb'
 import { ChannelSounds } from './sounds/sounds'
 
 function createInitialState(): PlayerState {
@@ -42,6 +43,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private state: PlayerState
   private readonly audioContext: AudioContext
   readonly outputs: Outputs
+  private readonly reverb: Reverb
   private readonly silencedOutputs = new Set<Output>()
   private readonly volumes = new Map<Output, number>()
   private clock?: Promise<void>
@@ -54,7 +56,8 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   ) {
     super()
     this.audioContext = audioContext
-    this.outputs = createOutputs(audioContext, gainNode)
+    this.reverb = createReverb(audioContext, gainNode)
+    this.outputs = createOutputs(audioContext, gainNode, this.reverb.input)
     this.state = createInitialState()
     this.strategies = strategies
   }
@@ -128,6 +131,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
   /** Cuts everything, including sounds that are queued but not yet heard */
   private silence() {
+    this.reverb.cut()
     if (!this.state.playbackContext) return
     for (const channel of this.state.playbackContext.channels.values()) {
       channel.gain.disconnect()

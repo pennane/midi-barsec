@@ -12,9 +12,14 @@ export type Output = {
   gate: GainNode
 }
 
+export type ChannelOutput = Output & {
+  /** Comes after the gate, so silencing a channel silences its reverb too */
+  reverbSend: GainNode
+}
+
 /** Stay the same for every song, so they can be watched from outside */
 export type Outputs = {
-  channels: readonly Output[]
+  channels: readonly ChannelOutput[]
   drums: Record<DrumGroup, Output>
 }
 
@@ -44,12 +49,17 @@ const createOutput = (audioContext: AudioContext): Output => {
 
 export function createOutputs(
   audioContext: AudioContext,
-  destination: AudioNode
+  destination: AudioNode,
+  reverbInput: AudioNode
 ): Outputs {
   const channels = Array.from({ length: CHANNEL_COUNT }, () => {
     const output = createOutput(audioContext)
+    const reverbSend = audioContext.createGain()
+    reverbSend.gain.value = 0
+    output.gate.connect(reverbSend)
+    reverbSend.connect(reverbInput)
     output.gate.connect(destination)
-    return output
+    return { ...output, reverbSend }
   })
 
   return {
@@ -62,6 +72,14 @@ export function createOutputs(
       cymbals: createOutput(audioContext),
       percussion: createOutput(audioContext)
     }
+  }
+}
+
+/** Drops the levels an earlier playback left, also the ones still queued */
+export function resetReverbSends({ channels }: Outputs, now: number): void {
+  for (const { reverbSend } of channels) {
+    reverbSend.gain.cancelScheduledValues(0)
+    reverbSend.gain.setValueAtTime(0, now)
   }
 }
 

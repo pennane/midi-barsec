@@ -28,7 +28,8 @@ const createFakeParam = (value: number) => ({
   },
   setTargetAtTime(value: number, time: number) {
     this.setValueAtTime(value, time)
-  }
+  },
+  cancelScheduledValues() {}
 })
 
 const createFakeNode = () => ({
@@ -37,6 +38,7 @@ const createFakeNode = () => ({
   detune: createFakeParam(0),
   pan: createFakeParam(0),
   Q: createFakeParam(1),
+  delayTime: createFakeParam(0),
   output: undefined as unknown,
   connect(destination: object) {
     if ('inputs' in destination) {
@@ -88,6 +90,8 @@ const createFakeAudio = () => {
     createGain: createFakeNode,
     createStereoPanner: createFakeNode,
     createBiquadFilter: createFakeNode,
+    createConvolver: createFakeNode,
+    createDelay: createFakeNode,
     sampleRate: 10,
     createBuffer: (_channels: number, length: number) => ({
       getChannelData: () => new Float32Array(length)
@@ -122,7 +126,8 @@ export const createTestContext = () => {
     audioContext,
     outputs: createOutputs(
       audioContext as unknown as AudioContext,
-      gainNode as unknown as GainNode
+      gainNode as unknown as GainNode,
+      createFakeNode() as unknown as AudioNode
     ),
     drumBuses: new Map(),
     vibrato: createFakeNode(),

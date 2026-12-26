@@ -158,6 +158,11 @@ export const controllerProcessors = {
     const pan = (event.data2 - 64) / 64 // Convert 0–127 to -1.0–1.0
     channel.panner.pan.setValueAtTime(pan, ctx.scheduledTime)
   },
+  [Spec.MidiControllerChange.Effects1Depth]: (ctx, event) => {
+    const reverb = (event.data2 ?? 0) / 127
+    const { reverbSend } = ctx.outputs.channels[event.channel]
+    reverbSend.gain.setValueAtTime(reverb, ctx.scheduledTime)
+  },
   [Spec.MidiControllerChange.SustainPedal]: (ctx, event) => {
     if (event.data2 === undefined) return
     const isDown = event.data2 >= 64

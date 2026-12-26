@@ -50,3 +50,14 @@ export const noteOn = (noteNumber: number): Spec.MidiChannelMessage => ({
   data1: noteNumber,
   data2: 127
 })
+
+export const controlChange = (
+  controller: Spec.MidiControllerChange,
+  value: number
+): Spec.MidiChannelMessage => ({
+  type: Spec.EventType.Midi,
+  messageType: Spec.MidiChannelVoiceMessageType.ControlChange,
+  channel: 0,
+  data1: controller,
+  data2: value
+})

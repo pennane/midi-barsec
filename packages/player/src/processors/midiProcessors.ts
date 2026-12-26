@@ -80,8 +80,12 @@ export const controllerProcessors = {
   [Spec.MidiControllerChange.ChannelVolumeMSB]: (ctx, event) => {
     if (event.data2 === undefined) return
     const channel = getOrCreateChannel(ctx, event.channel)
-    const volume = event.data2 / 127
-    channel.gain.gain.setValueAtTime(volume, ctx.scheduledTime)
+    channel.volume = event.data2 / 127
+
+    channel.gain.gain.setValueAtTime(
+      channel.volume * channel.expression,
+      ctx.scheduledTime
+    )
   },
   [Spec.MidiControllerChange.PanMSB]: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -126,7 +130,7 @@ export const controllerProcessors = {
     channel.expression = value / 127
 
     channel.gain.gain.setValueAtTime(
-      channel.expression * (channel.volume ?? 1),
+      channel.volume * channel.expression,
       ctx.scheduledTime
     )
   }

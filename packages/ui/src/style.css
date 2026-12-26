@@ -213,6 +213,7 @@ button:disabled {
 }
 
 #song-list li {
+  position: relative;
   display: flex;
   align-items: start;
   gap: 0.75rem;
@@ -248,13 +249,21 @@ button:disabled {
   opacity: 0.6;
 }
 
-.song-action {
-  display: none;
+/* Lies over the end of the name, so that showing it moves nothing */
+.song-actions {
+  position: absolute;
+  top: -0.3rem;
+  right: 0;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.3rem 0 0.3rem 0.75rem;
+  background: var(--background);
+  opacity: 0;
 }
 
-li:hover > .song-action,
-li:focus-within > .song-action {
-  display: block;
+li:hover > .song-actions,
+li:focus-within > .song-actions {
+  opacity: 1;
 }
 
 .song-action:hover {
@@ -263,8 +272,10 @@ li:focus-within > .song-action {
 }
 
 @media (hover: none) {
-  .song-action {
-    display: block;
+  .song-actions {
+    position: static;
+    padding: 0;
+    opacity: 1;
   }
 }
 

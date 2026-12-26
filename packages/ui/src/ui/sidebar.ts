@@ -66,9 +66,13 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
   removeButton.ariaLabel = `Remove ${song.name}`
   removeButton.addEventListener('click', () => void playlist.remove(song))
 
+  const actions = document.createElement('div')
+  actions.className = 'song-actions'
+  actions.append(editButton, removeButton)
+
   const row = document.createElement('li')
   row.classList.toggle('current', song.id === playlist.current?.id)
-  row.append(playButton, editButton, removeButton)
+  row.append(playButton, actions)
   return row
 }
 

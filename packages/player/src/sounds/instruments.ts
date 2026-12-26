@@ -42,7 +42,12 @@ export const instruments = {
         envelope: {
           attack: 0.005,
           decay: 0.1,
-          sustain: { type: 'hold', level: 0.8 },
+          sustain: {
+            type: 'ring',
+            level: 0.8,
+            seconds: 6,
+            halvingSemitones: 24
+          },
           release: 0.2
         },
         gainMultiplier: 1

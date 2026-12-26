@@ -187,6 +187,13 @@ export const bendFullyUp = (): Spec.MidiChannelMessage => ({
   data2: 127
 })
 
+export const channelPressure = (pressure: number): Spec.MidiChannelMessage => ({
+  type: Spec.EventType.Midi,
+  messageType: Spec.MidiChannelVoiceMessageType.ChannelPressure,
+  channel: 0,
+  data1: pressure
+})
+
 export const endOfTrack = (): Spec.MetaEvent => ({
   type: Spec.EventType.Meta,
   metaType: Spec.MetaEventType.EndOfTrack,

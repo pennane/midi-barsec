@@ -64,6 +64,13 @@ const rattle = (hz: number, decaySeconds: number): Drum => ({
   layers: [{ type: 'noise', filter: 'bandpass', hz, decaySeconds }]
 })
 
+const tick = (hz: number): Drum => ({
+  volume: 0.3,
+  layers: [
+    { type: 'tone', wave: 'square', hz, endHz: hz, decaySeconds: 0.03 }
+  ]
+})
+
 const drum = Spec.GeneralMidiInstrument.Percussion
 
 export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
@@ -107,6 +114,19 @@ export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   },
   [drum.HandClap]: rattle(1500, 0.14),
   [drum.SideStick]: wood(1700),
+  [drum.Slap]: {
+    volume: 0.8,
+    layers: [
+      {
+        type: 'tone',
+        wave: 'triangle',
+        hz: 380,
+        endHz: 220,
+        decaySeconds: 0.06
+      },
+      { type: 'noise', filter: 'bandpass', hz: 1800, decaySeconds: 0.12 }
+    ]
+  },
 
   [drum.LowFloorTom]: skin(75, 0.65),
   [drum.HighFloorTom]: skin(95, 0.58),
@@ -135,10 +155,34 @@ export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   [drum.LowTimbale]: skin(350, 0.25),
   [drum.MuteCuica]: skin(600, 0.08),
   [drum.OpenCuica]: skin(450, 0.25),
+  [drum.MuteSurdo]: skin(70, 0.2),
+  [drum.OpenSurdo]: skin(60, 0.9),
 
   [drum.Claves]: wood(2500),
   [drum.HiWoodBlock]: wood(1100),
   [drum.LowWoodBlock]: wood(750),
+  [drum.Sticks]: wood(2100),
+  [drum.Castanets]: {
+    volume: 0.5,
+    layers: [
+      {
+        type: 'tone',
+        wave: 'triangle',
+        hz: 1400,
+        endHz: 1400,
+        decaySeconds: 0.04
+      },
+      { type: 'noise', filter: 'bandpass', hz: 2800, decaySeconds: 0.04 }
+    ]
+  },
+  [drum.SquareClick]: tick(1600),
+  [drum.MetronomeClick]: tick(2400),
+  [drum.HighQ]: {
+    volume: 0.4,
+    layers: [
+      { type: 'tone', wave: 'sine', hz: 3500, endHz: 500, decaySeconds: 0.12 }
+    ]
+  },
 
   [drum.Cowbell]: metal(620, 0.18),
   [drum.HighAgogo]: metal(950, 0.25),
@@ -150,6 +194,14 @@ export const DRUM_KIT: Record<Spec.GeneralMidiInstrument.Percussion, Drum> = {
   [drum.Cabasa]: rattle(6500, 0.09),
   [drum.Maracas]: rattle(7500, 0.06),
   [drum.Shaker]: rattle(5500, 0.08),
+  [drum.JingleBell]: {
+    volume: 0.1,
+    layers: [
+      { type: 'tone', wave: 'sine', hz: 5200, endHz: 5200, decaySeconds: 0.3 },
+      { type: 'tone', wave: 'sine', hz: 7100, endHz: 7100, decaySeconds: 0.25 },
+      { type: 'noise', filter: 'highpass', hz: 8000, decaySeconds: 0.2 }
+    ]
+  },
   [drum.Vibraslap]: rattle(3000, 0.6),
   [drum.ShortGuiro]: rattle(3500, 0.1),
   [drum.LongGuiro]: rattle(3500, 0.35),

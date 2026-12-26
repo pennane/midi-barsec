@@ -288,6 +288,12 @@ export type Instrument = (typeof Instrument)[keyof typeof Instrument]
 export const isInstrument = createTypeGuard<Instrument>(InstrumentLookup)
 
 export const Percussion = {
+  // 27-33 and 82-87 are from General MIDI 2
+  HighQ: 27,
+  Slap: 28,
+  Sticks: 31,
+  SquareClick: 32,
+  MetronomeClick: 33,
   AcousticBassDrum: 35,
   BassDrum1: 36,
   SideStick: 37,
@@ -335,7 +341,11 @@ export const Percussion = {
   OpenCuica: 79,
   MuteTriangle: 80,
   OpenTriangle: 81,
-  Shaker: 82 // from General MIDI 2
+  Shaker: 82,
+  JingleBell: 83,
+  Castanets: 85,
+  MuteSurdo: 86,
+  OpenSurdo: 87
 } as const
 
 const PercussionLookup = invert(Percussion)

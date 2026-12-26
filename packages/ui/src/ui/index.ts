@@ -28,5 +28,5 @@ export function initUi(
   initStrategyControl(player)
   initTextAnnouncer(player)
   initVolumeControl(gainNode)
-  initVisualizer(player, analyserNode)
+  initVisualizer(player, playlist, analyserNode)
 }

@@ -341,32 +341,70 @@ canvas.grid {
   position: relative;
 }
 
-#parts button {
+#parts > .part {
   position: absolute;
-  color: inherit;
 }
 
-#parts button::after {
+.part button {
+  position: absolute;
+  inset: 0;
+}
+
+.part button::after {
   content: none;
 }
 
-#parts span {
+.part-name {
   position: absolute;
-  inset: 0.5rem 0.5rem auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  max-width: calc(100% - 1rem);
   font-size: 0.75rem;
   opacity: 0.6;
   transition: opacity 0.3s;
 }
 
-#parts [aria-pressed='false'] span {
+.part-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only the drums, which have no menu */
+span.part-name {
+  pointer-events: none;
+}
+
+label.part-name::after {
+  content: '';
+  flex: none;
+  width: 0.25rem;
+  height: 0.25rem;
+  margin: 0.25rem 0.25rem 0 0.4rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+  transition: opacity 0.3s;
+}
+
+/* Invisible, but opens where the name is */
+.part-name select {
+  position: absolute;
+  inset: -0.5rem;
+  opacity: 0;
+}
+
+.part-name:has(:focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: 0.2rem;
+}
+
+[aria-pressed='false'] + .part-name {
   opacity: 0.3;
 }
 
-#parts.names-on-hover button:not(:hover, :focus-visible) span {
+.names-on-hover .part:not(:hover, :focus-within) .part-name {
   opacity: 0;
 }
 
@@ -454,11 +492,18 @@ canvas.grid {
   cursor: none;
 }
 
-.idle :is(canvas, #parts button) {
+.idle :is(canvas, .part *) {
   cursor: none;
 }
 
-.idle :is(#top-bar, #time-display, .names-on-hover span) {
+/* The first touch only brings the controls back */
+.idle .part-name select {
+  pointer-events: none;
+}
+
+.idle :is(#top-bar, #time-display),
+.idle .names-on-hover .part .part-name,
+.idle .part-name::after {
   opacity: 0;
 }
 

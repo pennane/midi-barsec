@@ -1,9 +1,9 @@
 import { Spec } from 'parser'
 import { instruments, instrumentsForProgramNumber } from '../instruments'
 import { Channel, Instrument, PlaybackContext, SoundStyle } from '../models'
-import { SOUNDS } from '../sounds'
+import { soundOf, SOUNDS } from '../sounds'
 
-const instrumentHandler = () => {
+const instrumentHandler = (channelIndex: number) => {
   const defaultInstrument = instruments.basic.default()
   let programInstruments: Record<SoundStyle, Instrument> = {
     chiptune: defaultInstrument,
@@ -12,8 +12,10 @@ const instrumentHandler = () => {
 
   return {
     instrument: (ctx: PlaybackContext) => {
-      const { style, playAs } = ctx.strategies
-      return (playAs ? SOUNDS[playAs] : programInstruments)[style]
+      const sound = soundOf(ctx.strategies, channelIndex)
+      const instruments =
+        sound === 'as written' ? programInstruments : SOUNDS[sound]
+      return instruments[ctx.strategies.style]
     },
     updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => {
       programInstruments = instrumentsForProgramNumber(programNumber)
@@ -41,7 +43,7 @@ export function getOrCreateChannel(
     gain,
     panner,
     vibratoCents,
-    ...instrumentHandler(),
+    ...instrumentHandler(channelIndex),
     notes: new Map(),
     amps: new Map(),
     pedalDown: false,

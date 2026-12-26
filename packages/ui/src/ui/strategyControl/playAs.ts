@@ -13,6 +13,6 @@ export const playAsStrategy: UiStrategyControlDefinition = {
     )
   },
   handler: (player, value) =>
-    player.updateStrategies({ playAs: isSoundName(value) ? value : undefined }),
-  getValue: ({ playAs }) => playAs ?? AS_WRITTEN
+    player.updateStrategies({ playAs: isSoundName(value) ? value : AS_WRITTEN }),
+  getValue: ({ playAs }) => playAs
 }

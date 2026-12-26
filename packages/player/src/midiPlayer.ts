@@ -17,6 +17,7 @@ import {
   PlayerState
 } from './models'
 import { createOutputs, Output, Outputs } from './outputs'
+import { ChannelSounds } from './sounds'
 
 function createInitialState(): PlayerState {
   return {
@@ -30,6 +31,8 @@ function createInitialState(): PlayerState {
 
 const defaultStrategies: MidiPlayerStrategies = {
   style: 'chiptune',
+  playAs: 'as written',
+  channelSounds: {},
   percussion: { type: 'enabled' },
   controllers: { type: 'enabled' }
 }
@@ -230,8 +233,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.emitProgress()
   }
 
-  async load(midi: MidiParser) {
+  async load(midi: MidiParser, channelSounds: ChannelSounds = {}) {
     this.pause()
+    this.updateStrategies({ channelSounds })
     for (const output of this.silencedOutputs) this.setHeard(output, true)
     this.state = loadMidi(this.state, midi)
     this.emitProgress()

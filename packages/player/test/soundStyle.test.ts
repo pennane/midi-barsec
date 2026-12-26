@@ -39,6 +39,18 @@ test('a sound picked for the whole song also follows the style', () => {
   expect(rich.type).toBe('sawtooth')
 })
 
+test('a sound picked for one channel wins over the one for the whole song', () => {
+  const { ctx, oscillators } = createTestContext()
+  processEvent(ctx, programChange(Flute))
+  ctx.strategies.playAs = 'square'
+  ctx.strategies.channelSounds = { 0: 'as written', 1: 'sine' }
+
+  for (const channel of [0, 1, 2]) processEvent(ctx, noteOn(60, channel))
+
+  const waves = oscillators as unknown as OscillatorNode[]
+  expect(waves.map(({ type }) => type)).toEqual(['triangle', 'sine', 'square'])
+})
+
 test('a new sound is heard at once, not after the queued notes', async () => {
   const { player, oscillators } = await createTestPlayer(
     [500, noteOn(40)],

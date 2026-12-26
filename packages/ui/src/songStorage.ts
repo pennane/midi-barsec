@@ -1,4 +1,5 @@
 import { SongDetails } from 'parser'
+import { ChannelSounds } from 'player'
 
 export type NewSong = {
   name: string
@@ -9,6 +10,7 @@ export type NewSong = {
 export type Song = NewSong & {
   id: number
   addedAtMs: number
+  channelSounds?: ChannelSounds
 }
 
 const SONGS = 'songs'

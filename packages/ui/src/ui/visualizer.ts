@@ -1,4 +1,5 @@
-import { DRUM_GROUPS, MidiPlayer, Output, SoundName, UsedOutputs } from 'player'
+import { DRUM_GROUPS, MidiPlayer, Output, UsedOutputs } from 'player'
+import { Playlist } from '../playlist'
 import { Area, layOutGrid } from './gridLayout'
 import { PALETTES } from './palettes'
 import { createPartButtons } from './partButtons'
@@ -170,7 +171,11 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
   })
 }
 
-export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
+export const initVisualizer = (
+  player: MidiPlayer,
+  playlist: Playlist,
+  analyser: AnalyserNode
+) => {
   const combinedWave = createWave(analyser, {
     lineWidth: 2,
     silentOpacity: 1,
@@ -229,17 +234,20 @@ export const initVisualizer = (player: MidiPlayer, analyser: AnalyserNode) => {
       isHeard: player.isHeard(wave.output)
     }))
 
-  const partButtons = createPartButtons(player)
+  const partButtons = createPartButtons(player, playlist)
   let shownOutputs: UsedOutputs | undefined
-  let shownPlayAs: SoundName | undefined
+  let shownStrategies = player.currentStrategies()
 
   const draw = () => {
     const used = player.usedOutputs()
-    const { playAs } = player.currentStrategies()
-    if (used !== shownOutputs || playAs !== shownPlayAs) {
-      partButtons.showOutputs(used, playAs)
+    if (used !== shownOutputs) {
+      partButtons.showOutputs(used)
       shownOutputs = used
-      shownPlayAs = playAs
+    }
+    const strategies = player.currentStrategies()
+    if (strategies !== shownStrategies) {
+      partButtons.updateNames()
+      shownStrategies = strategies
     }
 
     const instruments = used.channels.map(({ channel }) => channelWaves[channel])

@@ -1,6 +1,6 @@
 import { Spec } from 'parser'
 import { instruments, instrumentsForProgramNumber } from './instruments'
-import { Instrument, SoundStyle } from './models'
+import { Instrument, MidiPlayerStrategies, SoundStyle } from './models'
 
 const program = Spec.GeneralMidiInstrument.Instrument
 
@@ -36,3 +36,11 @@ export const SOUNDS = {
 
 export type SoundName = keyof typeof SOUNDS
 export const isSoundName = (name: string): name is SoundName => name in SOUNDS
+
+export type SoundChoice = SoundName | 'as written'
+export type ChannelSounds = { [channel: number]: SoundChoice | undefined }
+
+export const soundOf = (
+  { playAs, channelSounds }: MidiPlayerStrategies,
+  channel: number
+): SoundChoice => channelSounds[channel] ?? playAs

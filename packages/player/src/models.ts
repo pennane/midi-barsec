@@ -3,7 +3,7 @@ import { AmpConfig } from './amp'
 import { Subscriber } from './eventEmitter'
 import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './processors/percussion/drumGroups'
-import { SoundName } from './sounds'
+import { ChannelSounds, SoundChoice } from './sounds'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {
@@ -30,8 +30,9 @@ export type SoundStyle = 'chiptune' | 'rich'
 
 export type MidiPlayerStrategies = {
   style: SoundStyle
-  /** Replaces every instrument of the song */
-  playAs?: SoundName
+  /** For every channel without a sound of its own */
+  playAs: SoundChoice
+  channelSounds: ChannelSounds
   percussion: { type: 'enabled' } | { type: 'disabled' }
   controllers: { type: 'enabled' } | { type: 'disabled' }
 }
@@ -43,7 +44,10 @@ export type MidiPlayer = {
   duration: () => number
   isPlaying(): boolean
   seek: (position: number) => void
-  load: (midi: MidiParser) => Promise<MidiPlayer>
+  load: (
+    midi: MidiParser,
+    channelSounds?: ChannelSounds
+  ) => Promise<MidiPlayer>
   updateStrategies: (strategies: Partial<MidiPlayerStrategies>) => void
   currentStrategies(): MidiPlayerStrategies
   outputs: Outputs

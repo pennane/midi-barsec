@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
   controlChange,
   createTestPlayer,
@@ -24,18 +24,23 @@ test('a finished song stops, and plays again from the start', async () => {
     [500, noteOff(A4)],
     [0, endOfTrack()]
   )
+  const onEnded = vi.fn()
+  player.addEventListener('ended', onEnded)
 
   await player.play()
   advanceTo(0.1)
+  player.pause()
+  await player.play()
   expect(player.isPlaying()).toBe(true)
+  expect(onEnded).not.toHaveBeenCalled()
 
   advanceTo(2)
   expect(player.isPlaying()).toBe(false)
+  expect(onEnded).toHaveBeenCalledOnce()
 
   await player.play()
   advanceTo(2)
-  expect(oscillators).toHaveLength(2)
-  expect(oscillators[1].startedAt).toBeCloseTo(2)
+  expect(oscillators.pop()!.startedAt).toBeCloseTo(2)
 })
 
 test('one part ending does not stop notes in the others', async () => {

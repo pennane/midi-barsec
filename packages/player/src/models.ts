@@ -12,6 +12,8 @@ export type MidiPlayerEventMap = {
     type: Spec.MetaEventType
     text: string
   }
+  /** The song played to its end */
+  ended: undefined
 }
 export type MidiPlayerEventType = keyof MidiPlayerEventMap
 

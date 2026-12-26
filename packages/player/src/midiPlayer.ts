@@ -121,6 +121,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private finish() {
     this.stop(0)
     this.emitProgress()
+    this.emit('ended', undefined)
   }
 
   pause() {

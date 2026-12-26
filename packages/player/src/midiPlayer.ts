@@ -6,9 +6,8 @@ import { Emitter } from './eventEmitter'
 import {
   calculatePosition,
   loadMidi,
-  pausePlayback,
-  seekTo,
-  startPlayback
+  startPlayback,
+  stopPlayback
 } from './lib'
 import {
   MidiPlayer,
@@ -58,6 +57,11 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     const maxTime = this.audioContext.currentTime + SCHEDULE_AHEAD_TIME
     const context = this.state.playbackContext
 
+    if (this.position().position === 1) {
+      this.finish()
+      return
+    }
+
     while (context.scheduledTime < maxTime) {
       const next = context.eventIterator.next()
       if (next.done) break
@@ -91,12 +95,43 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.emit('progressUpdate', this.position())
   }
 
-  pause() {
-    const currentPosition = calculatePosition(this.audioContext, this.state)
-    this.state = pausePlayback(this.state, currentPosition)
+  private start() {
+    this.state = startPlayback(
+      this.state,
+      this.audioContext,
+      this.gainNode,
+      this.strategies,
+      this.emit.bind(this)
+    )
+    this.schedulingId = requestAnimationFrame(this.scheduleEvents)
+    this.progressInterval = setInterval(() => this.emitProgress(), 100)
+  }
+
+  private stop(position: number) {
     this.stopAllNotes()
     this.stopScheduling()
     clearInterval(this.progressInterval)
+    if (this.state.playbackContext) this.state.playbackContext.stopped = true
+    this.state = stopPlayback(this.state, position)
+  }
+
+  /** Cuts everything, including sounds that are queued but not yet heard */
+  private silence() {
+    if (!this.state.playbackContext) return
+    for (const channel of this.state.playbackContext.channels.values()) {
+      channel.gain.disconnect()
+    }
+  }
+
+  /** The song reached its end: go back to the start, letting sounds ring out */
+  private finish() {
+    this.stop(0)
+    this.emitProgress()
+  }
+
+  pause() {
+    this.silence()
+    this.stop(this.position().position)
     this.emitProgress()
   }
 
@@ -115,15 +150,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
       }
     }
 
-    this.state = startPlayback(
-      this.state,
-      this.audioContext,
-      this.gainNode,
-      this.strategies,
-      this.emit.bind(this)
-    )
-    this.schedulingId = requestAnimationFrame(this.scheduleEvents)
-    this.progressInterval = setInterval(() => this.emitProgress(), 100)
+    if (this.state.isPlaying) return
+
+    this.start()
     this.emitProgress()
   }
 
@@ -160,15 +189,12 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   seek(position: number) {
-    if (!this.state.midi || !this.state.playbackContext) return
+    if (!this.state.midi) return
 
-    this.stopAllNotes()
-    this.stopScheduling()
-    this.state = seekTo(this.state, position)
-
-    if (this.state.isPlaying) {
-      this.schedulingId = requestAnimationFrame(this.scheduleEvents)
-    }
+    const wasPlaying = this.state.isPlaying
+    this.silence()
+    this.stop(position)
+    if (wasPlaying) this.start()
     this.emitProgress()
   }
 

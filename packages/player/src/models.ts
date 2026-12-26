@@ -97,6 +97,8 @@ export type PlaybackContext = {
   tickDuration: number
   scheduledTime: number
   startTime: number
+  /** Replaced or finished, nothing more should come from it */
+  stopped: boolean
   emit: <T extends MidiPlayerEventType>(
     type: T,
     detail: MidiPlayerEventMap[T]

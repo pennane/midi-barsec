@@ -1,5 +1,6 @@
-import { MidiParser, Util } from 'parser'
+import { MidiParser, Spec, Util } from 'parser'
 import { DEFAULT_TEMPO } from './constants'
+import { processEvent } from './eventProcessors'
 
 import {
   MidiPlayerEventMap,
@@ -8,18 +9,57 @@ import {
   PlaybackContext,
   PlayerState
 } from './models'
+import {
+  isEffectiveNoteOff,
+  isEffectiveNoteOn,
+  isMidiEvent,
+  isTempoEvent
+} from './typeGuards'
 
 export function calculatePosition(
   audioContext: AudioContext,
   state: PlayerState
 ): number {
-  if (!state.playbackContext || state.midi?.duration() === 0) return 0
+  if (!state.isPlaying || !state.playbackContext) return state.pausedPosition
   const elapsed = audioContext.currentTime - state.playbackContext.startTime
-  return Math.min(elapsed / state.midi.duration(), 1)
+  const duration = state.midi.duration()
+  return elapsed < duration ? elapsed / duration : 1
+}
+
+/** Tempo, instruments, volumes and such, but not notes or lyrics */
+function isSetting(event: Spec.MidiTrackEvent): boolean {
+  if (isTempoEvent(event)) return true
+  return (
+    isMidiEvent(event) && !isEffectiveNoteOn(event) && !isEffectiveNoteOff(event)
+  )
+}
+
+/**
+ * Reads the song up to the given time, applying only the settings on the way.
+ * Leaves the context ready to continue from there.
+ */
+function fastForward(ctx: PlaybackContext, seconds: number) {
+  const now = ctx.scheduledTime
+  let songTime = 0
+
+  while (true) {
+    const next = ctx.eventIterator.next()
+    if (next.done) return
+    const { event, deltaTime } = next.value
+    songTime += deltaTime * ctx.tickDuration
+
+    if (songTime >= seconds) {
+      ctx.scheduledTime = now + (songTime - seconds)
+      processEvent(ctx, event)
+      return
+    }
+    if (isSetting(event)) processEvent(ctx, event)
+  }
 }
 
 function createPlaybackContext(
   midi: MidiParser,
+  position: number,
   audioContext: AudioContext,
   gainNode: GainNode,
   strategies: MidiPlayerStrategies,
@@ -36,7 +76,9 @@ function createPlaybackContext(
   }
 
   const now = audioContext.currentTime
-  return {
+  const startingSeconds = position * midi.duration()
+
+  const ctx: PlaybackContext = {
     strategies,
     audioContext,
     gainNode,
@@ -45,9 +87,12 @@ function createPlaybackContext(
     scheduledTime: now,
     channels: new Map(),
     eventIterator: midi.reader()[Symbol.iterator](),
-    startTime: now,
+    startTime: now - startingSeconds,
+    stopped: false,
     emit
   }
+  fastForward(ctx, startingSeconds)
+  return ctx
 }
 
 export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
@@ -60,13 +105,14 @@ export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
   }
 }
 
-export function pausePlayback(
+export function stopPlayback(
   state: PlayerState,
-  currentPosition: number
+  pausedPosition: number
 ): PlayerState {
-  return { ...state, isPlaying: false, pausedPosition: currentPosition }
+  return { ...state, isPlaying: false, playbackContext: null, pausedPosition }
 }
 
+/** Always builds a new context, so playing, resuming and seeking work the same */
 export function startPlayback(
   state: PlayerState,
   audioContext: AudioContext,
@@ -77,55 +123,16 @@ export function startPlayback(
     detail: MidiPlayerEventMap[T]
   ) => void
 ): PlayerState {
-  if (!state.midi) {
-    return state
-  }
-  if (!state.playbackContext) {
-    return {
-      ...state,
-      playbackContext: createPlaybackContext(
-        state.midi,
-        audioContext,
-        gainNode,
-        strategies,
-        emit
-      ),
-      isPlaying: true
-    }
-  }
-
-  const now = audioContext.currentTime
-  const elapsedTime = state.pausedPosition * state.midi.duration()
-
-  const updatedContext = state.playbackContext
-
-  updatedContext.strategies = strategies
-  updatedContext.scheduledTime = now
-  updatedContext.startTime = now - elapsedTime
-
   return {
     ...state,
     isPlaying: true,
-    playbackContext: updatedContext
-  }
-}
-
-export function seekTo(state: PlayerState, position: number): PlayerState {
-  if (!state.midi || !state.playbackContext) return state
-
-  const targetTime = position * state.midi.duration()
-  const reader = Util.withStartingTime(state.midi, targetTime)
-
-  const updatedContext = {
-    ...state.playbackContext,
-    eventIterator: reader[Symbol.iterator](),
-    scheduledTime: state.playbackContext.audioContext.currentTime,
-    startTime: state.playbackContext.audioContext.currentTime - targetTime
-  }
-
-  return {
-    ...state,
-    playbackContext: updatedContext,
-    pausedPosition: position
+    playbackContext: createPlaybackContext(
+      state.midi,
+      state.pausedPosition,
+      audioContext,
+      gainNode,
+      strategies,
+      emit
+    )
   }
 }

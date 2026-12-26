@@ -1,0 +1,103 @@
+import { Spec } from 'parser'
+import { expect, test } from 'vitest'
+import {
+  controlChange,
+  createTestPlayer,
+  endOfTrack,
+  loudnessOf,
+  noteOff,
+  noteOn,
+  setTempo
+} from './helpers'
+
+const { ChannelVolumeMSB } = Spec.MidiControllerChange
+
+const A4 = 69
+const B4 = 71
+const DRUM_CHANNEL = 9
+const BASS_DRUM = 36
+const half = 64 / 127
+
+test('a finished song stops, and plays again from the start', async () => {
+  const { player, oscillators, advanceTo } = await createTestPlayer(
+    [0, noteOn(A4)],
+    [500, noteOff(A4)],
+    [0, endOfTrack()]
+  )
+
+  await player.play()
+  advanceTo(0.1)
+  expect(player.isPlaying()).toBe(true)
+
+  advanceTo(2)
+  expect(player.isPlaying()).toBe(false)
+
+  await player.play()
+  advanceTo(2)
+  expect(oscillators).toHaveLength(2)
+  expect(oscillators[1].startedAt).toBeCloseTo(2)
+})
+
+test('one part ending does not stop notes in the others', async () => {
+  const { player, oscillators, advanceTo } = await createTestPlayer(
+    [0, noteOn(A4)],
+    [100, endOfTrack()],
+    [2000, noteOn(B4)],
+    [3000, noteOff(A4)]
+  )
+
+  await player.play()
+  advanceTo(0)
+
+  expect(oscillators[0].stopped).toBe(false)
+})
+
+test('after seeking, notes come at the right time with earlier settings applied', async () => {
+  const { player, oscillators, advanceTo } = await createTestPlayer(
+    [0, controlChange(ChannelVolumeMSB, 64)],
+    [0, setTempo(60)], // half speed: 1 tick is now 2 ms
+    [0, noteOn(A4)],
+    [1000, noteOff(A4)],
+    [3000, noteOn(B4)], // at 8 seconds
+    [1000, endOfTrack()] // at 10 seconds
+  )
+
+  await player.play()
+  player.seek(0.75) // 7.5 seconds
+  advanceTo(0)
+
+  const [firstNoteAfterSeek] = oscillators
+  expect(firstNoteAfterSeek.startedAt).toBeCloseTo(0.5)
+  expect(loudnessOf(firstNoteAfterSeek)).toBeCloseTo(half)
+})
+
+test('resuming plays the notes that were queued when paused', async () => {
+  const { player, oscillators, advanceTo } = await createTestPlayer(
+    [500, noteOn(A4)],
+    [5000, endOfTrack()]
+  )
+
+  await player.play()
+  advanceTo(0.2)
+  player.pause()
+  advanceTo(10)
+  await player.play()
+  advanceTo(10)
+
+  const [, afterResuming] = oscillators
+  expect(afterResuming.startedAt).toBeCloseTo(10.3)
+})
+
+test('pausing silences queued drums', async () => {
+  const { player, oscillators, advanceTo } = await createTestPlayer(
+    [500, noteOn(BASS_DRUM, DRUM_CHANNEL)],
+    [5000, endOfTrack()]
+  )
+
+  await player.play()
+  advanceTo(0)
+  expect(loudnessOf(oscillators[0])).toBeGreaterThan(0)
+
+  player.pause()
+  expect(loudnessOf(oscillators[0])).toBe(0)
+})

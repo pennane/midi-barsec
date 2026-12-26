@@ -1,4 +1,6 @@
-import { Spec } from 'parser'
+import { Spec, Util } from 'parser'
+import { vi } from 'vitest'
+import { createPlayer } from '../src'
 import { PlaybackContext } from '../src/models'
 
 /**
@@ -26,7 +28,14 @@ const createFakeNode = () => ({
   connect(destination: unknown) {
     this.output = destination
   },
-  start() {},
+  /** A disconnected node is not heard */
+  disconnect() {
+    this.gain.value = 0
+  },
+  startedAt: 0,
+  start(time: number) {
+    this.startedAt = time
+  },
   stopped: false,
   stop() {
     this.stopped = true
@@ -39,9 +48,29 @@ type FakeNode = ReturnType<typeof createFakeNode>
 export const loudnessOf = (node: FakeNode): number =>
   node.gain.value * (node.output ? loudnessOf(node.output as FakeNode) : 1)
 
-/** A playback context with fake audio. Created oscillators are collected in order. */
-export const createTestContext = () => {
+/** Created oscillators are collected in order */
+const createFakeAudio = () => {
   const oscillators: FakeNode[] = []
+
+  const audioContext = {
+    currentTime: 0,
+    state: 'running',
+    createGain: createFakeNode,
+    createStereoPanner: createFakeNode,
+    createBiquadFilter: createFakeNode,
+    createOscillator: () => {
+      const oscillator = createFakeNode()
+      oscillators.push(oscillator)
+      return oscillator
+    }
+  }
+
+  return { audioContext, oscillators, gainNode: createFakeNode() }
+}
+
+/** For testing single events */
+export const createTestContext = () => {
+  const { audioContext, oscillators, gainNode } = createFakeAudio()
 
   const ctx = {
     strategies: {
@@ -49,22 +78,51 @@ export const createTestContext = () => {
       percussion: { type: 'enabled' },
       controllers: { type: 'enabled' }
     },
-    audioContext: {
-      createGain: createFakeNode,
-      createStereoPanner: createFakeNode,
-      createBiquadFilter: createFakeNode,
-      createOscillator: () => {
-        const oscillator = createFakeNode()
-        oscillators.push(oscillator)
-        return oscillator
-      }
-    },
-    gainNode: createFakeNode(),
+    audioContext,
+    gainNode,
     channels: new Map(),
     scheduledTime: 0
   } as unknown as PlaybackContext
 
   return { ctx, oscillators }
+}
+
+type SongEvent = [millisecondsAfterPrevious: number, event: Spec.MidiTrackEvent]
+
+/** For testing playback of a whole song. Time only moves with `advanceTo`. */
+export const createTestPlayer = async (...song: SongEvent[]) => {
+  const { audioContext, oscillators, gainNode } = createFakeAudio()
+
+  let runFrame = () => {}
+  vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+    runFrame = callback
+    return 1
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    runFrame = () => {}
+  })
+
+  const division = 500 // makes one tick a millisecond at the default tempo
+  function* reader() {
+    for (const [deltaTime, event] of song) yield { deltaTime, event }
+  }
+
+  const player = createPlayer(
+    audioContext as unknown as AudioContext,
+    gainNode as unknown as GainNode
+  )
+  await player.load({
+    header: { format: 0, numberOfTracks: 1, division },
+    reader,
+    duration: () => Util.calculateMidiDuration(reader(), division)
+  })
+
+  const advanceTo = (seconds: number) => {
+    audioContext.currentTime = seconds
+    runFrame()
+  }
+
+  return { player, oscillators, advanceTo }
 }
 
 export const noteOn = (
@@ -105,3 +163,22 @@ export const bendFullyUp = (): Spec.MidiChannelMessage => ({
   data1: 127,
   data2: 127
 })
+
+export const endOfTrack = (): Spec.MetaEvent => ({
+  type: Spec.EventType.Meta,
+  metaType: Spec.MetaEventType.EndOfTrack,
+  data: new DataView(new ArrayBuffer(0))
+})
+
+export const setTempo = (bpm: number): Spec.MetaEvent => {
+  const microsecondsPerBeat = 60_000_000 / bpm
+  const data = new DataView(new ArrayBuffer(3))
+  data.setUint8(0, microsecondsPerBeat >> 16)
+  data.setUint16(1, microsecondsPerBeat & 0xffff)
+
+  return {
+    type: Spec.EventType.Meta,
+    metaType: Spec.MetaEventType.SetTempo,
+    data
+  }
+}

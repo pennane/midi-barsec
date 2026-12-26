@@ -1,4 +1,4 @@
-import type { MidiParser, MidiReader } from '.'
+import type { MidiReader } from '.'
 import { Spec } from '.'
 
 const MIDI_NOTE_A4 = 69
@@ -65,53 +65,6 @@ export function calculateMidiDuration(
   }
 
   return totalTime
-}
-
-/**
- * Creates a MIDI reader that starts from a specific time position.
- * This generator function seeks to the target time and then yields events directly
- * without storing them in memory, making it more memory efficient.
- *
- * @param parser MIDI parser containing the data and header
- * @param startingTimeSeconds Starting time in seconds to seek to
- * @returns Generator that yields MIDI events from the starting time
- */
-export function* withStartingTime(
-  parser: MidiParser,
-  startingTimeSeconds: number
-): MidiReader {
-  const division = parser.header.division
-  if (typeof division !== 'number') {
-    throw new Error('Unsupported division type for seeking')
-  }
-
-  const reader = parser.reader()
-  let currentTime = 0
-  let currentTempo = DEFAULT_TEMPO
-  let tickDuration = calculateTickDuration(currentTempo, division)
-  let found = false
-
-  for (const event of reader) {
-    if (isTempoEvent(event.event)) {
-      currentTempo = readUint24BE(event.event.data, 0)
-      tickDuration = calculateTickDuration(currentTempo, division)
-    }
-
-    const eventTime = event.deltaTime * tickDuration
-
-    if (!found) {
-      if (currentTime + eventTime >= startingTimeSeconds) {
-        found = true
-        // Yield this event and all subsequent ones
-        yield event
-      } else {
-        currentTime += eventTime
-      }
-    } else {
-      // We've found our starting point, yield all remaining events
-      yield event
-    }
-  }
 }
 
 export function pitchBendToMultiplier(pitchBend: number, range = 2) {

@@ -1,9 +1,13 @@
 import { Spec } from 'parser'
-import { instrumentForProgramNumber, instruments, silent } from '../instruments'
-import { Channel, PlaybackContext } from '../models'
+import { instruments, instrumentsForProgramNumber, silent } from '../instruments'
+import { Channel, Instrument, PlaybackContext, SoundStyle } from '../models'
 
 const instrumentHandler = () => {
-  let programInstrument = instruments.basic.default()
+  const defaultInstrument = instruments.basic.default()
+  let programInstruments: Record<SoundStyle, Instrument> = {
+    chiptune: defaultInstrument,
+    rich: defaultInstrument
+  }
 
   return {
     instrument: (ctx: PlaybackContext) => {
@@ -12,10 +16,10 @@ const instrumentHandler = () => {
       } else if (ctx.strategies.instruments.type === 'fixed') {
         return ctx.strategies.instruments.instrument
       }
-      return programInstrument
+      return programInstruments[ctx.strategies.instruments.style]
     },
     updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => {
-      programInstrument = instrumentForProgramNumber(programNumber)
+      programInstruments = instrumentsForProgramNumber(programNumber)
     }
   }
 }
@@ -42,6 +46,7 @@ export function getOrCreateChannel(
     vibratoCents,
     ...instrumentHandler(),
     notes: new Map(),
+    amps: new Map(),
     pedalDown: false,
     pitchBend: 0,
     expression: 1,

@@ -11,7 +11,8 @@ const formatGroupName = (name: string): string =>
   name.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase())
 
 const createInstrumentOptions = (): UiStrategyOption[] => [
-  createOption('instruments', 'Multi instrument'),
+  createOption('chiptune', 'Chiptune'),
+  createOption('rich', 'Rich'),
   createOption('disabled', 'Disabled'),
   ...Object.keys(Instruments.instruments.basic)
     .filter((key) => key !== 'default')
@@ -49,8 +50,10 @@ const createFixedInstrument = (instrumentType: string) => {
 }
 
 const updateInstrumentsStrategy = (player: MidiPlayer, value: string): void => {
-  if (value === 'instruments') {
-    player.updateStrategies({ instruments: { type: 'instruments' } })
+  if (value === 'chiptune' || value === 'rich') {
+    player.updateStrategies({
+      instruments: { type: 'instruments', style: value }
+    })
     return
   }
 
@@ -71,6 +74,7 @@ const updateInstrumentsStrategy = (player: MidiPlayer, value: string): void => {
 
 const getInstrumentsValue = (strategies: MidiPlayerStrategies): string => {
   const strategy = strategies.instruments
+  if (strategy.type === 'instruments') return strategy.style
 
   if (
     !('type' in strategy) ||

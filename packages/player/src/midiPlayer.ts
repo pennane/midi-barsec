@@ -27,7 +27,7 @@ function createInitialState(): PlayerState {
 }
 
 const defaultStrategies: MidiPlayerStrategies = {
-  instruments: { type: 'instruments' },
+  instruments: { type: 'instruments', style: 'chiptune' },
   percussion: { type: 'enabled' },
   controllers: { type: 'enabled' }
 }
@@ -82,7 +82,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     for (const channel of this.state.playbackContext.channels.values()) {
       for (const note of channel.notes.values()) {
         try {
-          note.oscillator.stop(this.audioContext.currentTime)
+          for (const oscillator of note.oscillators) {
+            oscillator.stop(this.audioContext.currentTime)
+          }
         } catch {}
       }
     }

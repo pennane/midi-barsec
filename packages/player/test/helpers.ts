@@ -98,7 +98,7 @@ export const createTestContext = () => {
 
   const ctx = {
     strategies: {
-      instruments: { type: 'instruments' },
+      instruments: { type: 'instruments', style: 'chiptune' },
       percussion: { type: 'enabled' },
       controllers: { type: 'enabled' }
     },

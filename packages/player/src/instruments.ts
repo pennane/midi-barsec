@@ -1,101 +1,9 @@
-import { Spec, Util } from 'parser'
-import { Instrument, Note } from './models'
+import { Spec } from 'parser'
+import { Instrument, SoundStyle } from './models'
+import { richInstrumentForProgramNumber } from './richInstruments'
+import { createSynth } from './synth'
 
-const NEARLY_SILENT = 0.001
-
-type EnvelopeConfig = {
-  attack?: number
-  decay?: number
-  release?: number
-  initialGain?: number
-  sustainLevel?: number
-}
-
-type InstrumentConfig = {
-  oscillatorType: OscillatorType
-  envelope: EnvelopeConfig
-  gainMultiplier?: number
-}
-
-const createGenericInstrument = (config: InstrumentConfig): Instrument => {
-  const {
-    oscillatorType,
-    envelope: {
-      attack = 0,
-      decay = 0,
-      release = 0,
-      initialGain = 0,
-      sustainLevel = 1
-    },
-    gainMultiplier = 1
-  } = config
-
-  return {
-    playNote(ctx, channel, { noteNumber, velocity }) {
-      const baseFrequency = Util.midiNoteToFrequency(noteNumber)
-      const gain = ctx.audioContext.createGain()
-      const finalVelocity = velocity * gainMultiplier
-
-      gain.gain.setValueAtTime(initialGain * finalVelocity, ctx.scheduledTime)
-
-      if (attack > 0) {
-        gain.gain.linearRampToValueAtTime(
-          finalVelocity,
-          ctx.scheduledTime + attack
-        )
-      } else {
-        gain.gain.setValueAtTime(finalVelocity, ctx.scheduledTime)
-      }
-
-      if (decay > 0) {
-        gain.gain.exponentialRampToValueAtTime(
-          finalVelocity * sustainLevel,
-          ctx.scheduledTime + attack + decay
-        )
-      }
-
-      const releaseGain = ctx.audioContext.createGain()
-      const oscillator = ctx.audioContext.createOscillator()
-      oscillator.type = oscillatorType
-      oscillator.frequency.setValueAtTime(
-        baseFrequency * Util.pitchBendToMultiplier(channel.pitchBend),
-        ctx.scheduledTime
-      )
-
-      channel.vibratoCents.connect(oscillator.detune)
-      oscillator.connect(gain)
-      gain.connect(releaseGain)
-      releaseGain.connect(channel.panner)
-      oscillator.start(ctx.scheduledTime)
-
-      const note: Note = {
-        oscillator,
-        gain,
-        releaseGain,
-        baseFrequency,
-        noteNumber,
-        baseGain: finalVelocity,
-        keyReleased: false
-      }
-      return note
-    },
-    stopNote(ctx, channel, note, { reapplied }) {
-      let stopTime = ctx.scheduledTime
-      if (release > 0 && !reapplied) {
-        stopTime += release
-        note.releaseGain.gain.setValueAtTime(1, ctx.scheduledTime)
-        note.releaseGain.gain.exponentialRampToValueAtTime(
-          NEARLY_SILENT,
-          stopTime
-        )
-      }
-      note.oscillator.stop(stopTime)
-      channel.notes.delete(note.noteNumber)
-    }
-  }
-}
-
-export const silent = createGenericInstrument({
+export const silent = createSynth({
   oscillatorType: 'triangle',
   envelope: {},
   gainMultiplier: 0
@@ -104,34 +12,34 @@ export const silent = createGenericInstrument({
 export const instruments = {
   basic: {
     default: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sine',
         envelope: {}
       }),
     sine: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sine',
         envelope: {}
       }),
     triangle: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'triangle',
         envelope: {}
       }),
     sawtooth: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {}
       }),
     square: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {}
       })
   },
   groups: {
     piano: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.005,
@@ -141,7 +49,7 @@ export const instruments = {
         }
       }),
     chromaticPercussion: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.002,
@@ -151,7 +59,7 @@ export const instruments = {
         }
       }),
     organ: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {
           attack: 0.005,
@@ -162,7 +70,7 @@ export const instruments = {
         gainMultiplier: 1.0
       }),
     guitar: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {
           attack: 0.003,
@@ -172,7 +80,7 @@ export const instruments = {
         }
       }),
     bass: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.002,
@@ -182,7 +90,7 @@ export const instruments = {
         }
       }),
     strings: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {
           attack: 0.01,
@@ -193,7 +101,7 @@ export const instruments = {
         gainMultiplier: 0.9
       }),
     ensemble: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {
           attack: 0.01,
@@ -204,7 +112,7 @@ export const instruments = {
         gainMultiplier: 0.85
       }),
     brass: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.01,
@@ -214,7 +122,7 @@ export const instruments = {
         }
       }),
     reed: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.01,
@@ -225,7 +133,7 @@ export const instruments = {
         gainMultiplier: 0.9
       }),
     pipe: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'triangle',
         envelope: {
           attack: 0.01,
@@ -236,7 +144,7 @@ export const instruments = {
         gainMultiplier: 0.8
       }),
     synthLead: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'sawtooth',
         envelope: {
           attack: 0.002,
@@ -247,7 +155,7 @@ export const instruments = {
         gainMultiplier: 1.0
       }),
     synthPad: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'triangle',
         envelope: {
           attack: 0.01,
@@ -258,7 +166,7 @@ export const instruments = {
         gainMultiplier: 0.8
       }),
     synthEffects: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.005,
@@ -269,7 +177,7 @@ export const instruments = {
         gainMultiplier: 0.9
       }),
     ethnic: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.005,
@@ -280,7 +188,7 @@ export const instruments = {
         gainMultiplier: 0.8
       }),
     soundEffects: () =>
-      createGenericInstrument({
+      createSynth({
         oscillatorType: 'square',
         envelope: {
           attack: 0.002,
@@ -293,7 +201,9 @@ export const instruments = {
   }
 }
 
-export const instrumentForProgramNumber = (programNumber: number) => {
+const chiptuneInstrumentForProgramNumber = (
+  programNumber: number
+): Instrument => {
   const conditions: [(number: number) => boolean, () => Instrument][] = [
     [Spec.GeneralMidiInstrument.isPiano, instruments.groups.piano],
     [
@@ -331,4 +241,12 @@ export const instrumentForProgramNumber = (programNumber: number) => {
   }
 
   return match[1]()
+}
+
+export const instrumentsForProgramNumber = (
+  programNumber: number
+): Record<SoundStyle, Instrument> => {
+  const chiptune = chiptuneInstrumentForProgramNumber(programNumber)
+  const rich = richInstrumentForProgramNumber(programNumber) ?? chiptune
+  return { chiptune, rich }
 }

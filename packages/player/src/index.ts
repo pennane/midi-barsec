@@ -4,6 +4,7 @@ export { createPlayer } from './midiPlayer'
 export type {
   MidiPlayer,
   MidiPlayerEventMap,
-  MidiPlayerStrategies
+  MidiPlayerStrategies,
+  SoundStyle
 } from './models'
 export * from './typeGuards'

@@ -1,4 +1,5 @@
 import { MidiParser, Spec } from 'parser'
+import { AmpConfig } from './amp'
 import { Subscriber } from './eventEmitter'
 
 export type MidiPlayerEventMap = {
@@ -17,10 +18,12 @@ export type MidiPlayerEventMap = {
 }
 export type MidiPlayerEventType = keyof MidiPlayerEventMap
 
+export type SoundStyle = 'chiptune' | 'rich'
+
 export type MidiPlayerStrategies = {
   percussion: { type: 'enabled' } | { type: 'disabled' }
   instruments:
-    | { type: 'instruments' }
+    | { type: 'instruments'; style: SoundStyle }
     | { type: 'fixed'; instrument: Instrument; name: string }
     | { type: 'disabled' }
   controllers: { type: 'enabled' } | { type: 'disabled' }
@@ -41,7 +44,7 @@ export type MidiPlayer = {
 export type Note = {
   gain: GainNode
   releaseGain: GainNode
-  oscillator: OscillatorNode
+  oscillators: OscillatorNode[]
   noteNumber: number
   baseGain: number
   baseFrequency: number
@@ -70,6 +73,7 @@ export type Channel = {
   instrument: (ctx: PlaybackContext) => Instrument
   updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => void
   notes: Map<number, Note>
+  amps: Map<AmpConfig, AudioNode>
   pedalDown: boolean
   /** 0.0–1.0 */
   volume: number

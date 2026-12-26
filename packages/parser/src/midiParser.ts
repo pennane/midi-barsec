@@ -109,9 +109,10 @@ function* readEvents(
     )
     offset += byteLength
 
+    currentTime += deltaTime
+
     if (event.type === EventType.Sysex) continue
 
-    currentTime += deltaTime
     lastStatusByte = statusByte
     yield { currentTime, event }
   }

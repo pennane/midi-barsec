@@ -198,3 +198,33 @@ test('a queued note tells where and when it will be heard', async () => {
     { output: player.outputs.channels[3], startSeconds: 0.5 }
   ])
 })
+
+test('a part keeps its volume when silenced for a while', async () => {
+  const { player, oscillators } = await createTestPlayer([0, noteOn(A4)])
+  const [channel] = player.outputs.channels
+  await player.play()
+  const originalLoudness = loudnessOf(oscillators[0])
+
+  player.setVolume(channel, 0.5)
+  const turnedDown = loudnessOf(oscillators[0])
+  expect(turnedDown).toBeGreaterThan(0)
+  expect(turnedDown).toBeLessThan(originalLoudness)
+
+  player.setHeard(channel, false)
+  player.setVolume(channel, 0.5)
+  expect(loudnessOf(oscillators[0])).toBe(0)
+
+  player.setHeard(channel, true)
+  expect(loudnessOf(oscillators[0])).toBe(turnedDown)
+})
+
+test('a new song starts with every part at full volume', async () => {
+  const { player, midi } = await createTestPlayer([0, noteOn(A4)])
+  const [channel] = player.outputs.channels
+  player.setVolume(channel, 0.5)
+
+  await player.load(midi)
+
+  expect(player.volumeOf(channel)).toBe(1)
+  expect(channel.gate.gain.value).toBe(1)
+})

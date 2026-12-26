@@ -6,7 +6,8 @@ export type {
   MidiPlayerStrategies,
   SoundStyle
 } from './models'
-export type { Output, UsedChannel, UsedOutputs } from './outputs'
+export { outputOf } from './outputs'
+export type { Output, Part, UsedChannel, UsedOutputs } from './outputs'
 export type { DrumGroup } from './drums/drumGroups'
 export { DRUM_GROUPS } from './drums/drumGroups'
 export { isSoundName, soundOf, SOUNDS } from './sounds/sounds'

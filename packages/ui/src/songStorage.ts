@@ -1,5 +1,5 @@
 import { SongDetails } from 'parser'
-import { ChannelSounds } from 'player'
+import { ChannelSounds, Part } from 'player'
 
 export type NewSong = {
   name: string
@@ -11,7 +11,11 @@ export type Song = NewSong & {
   id: number
   addedAtMs: number
   channelSounds?: ChannelSounds
+  volumes: Map<Part, number>
 }
+
+/** Songs added before parts had volumes don't have them */
+type SavedSong = Omit<Song, 'volumes'> & Pick<Partial<Song>, 'volumes'>
 
 const SONGS = 'songs'
 
@@ -44,13 +48,19 @@ const openSongs = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => {
 /** Oldest first */
 export const listSongs = async (): Promise<Song[]> => {
   const store = await openSongs('readonly')
-  const songs: Song[] = await toPromise(store.getAll())
-  return songs.sort((a, b) => a.addedAtMs - b.addedAtMs)
+  const saved: SavedSong[] = await toPromise(store.getAll())
+  return saved
+    .map((song) => ({
+      ...song,
+      volumes: song.volumes ?? new Map<Part, number>()
+    }))
+    .sort((a, b) => a.addedAtMs - b.addedAtMs)
 }
 
 export const addSong = async (newSong: NewSong): Promise<Song> => {
   const store = await openSongs('readwrite')
-  const song = { ...newSong, addedAtMs: Date.now() }
+  const volumes = new Map<Part, number>()
+  const song = { ...newSong, volumes, addedAtMs: Date.now() }
   const id = await toPromise(store.add(song))
   return { ...song, id: id as number }
 }

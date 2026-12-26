@@ -408,6 +408,31 @@ label.part-name::after {
   opacity: 0;
 }
 
+/* Below the name, only for the part being pointed at */
+.part-volume {
+  position: absolute;
+  top: 1.5rem;
+  left: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1rem);
+  font-size: 0.75rem;
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.part:not(:hover, :has(:focus-visible)) .part-volume {
+  opacity: 0;
+}
+
+/* Touch screens can't point, and have no room to show them all */
+@media (hover: none) {
+  .part-volume {
+    display: none;
+  }
+}
+
 #time-display {
   position: fixed;
   inset: auto 0 0;
@@ -459,7 +484,8 @@ label.part-name::after {
   gap: 0.5rem;
 }
 
-#volume-slider {
+#volume-slider,
+.part-volume input {
   appearance: none;
   width: 4.5rem;
   height: 2rem;
@@ -467,7 +493,13 @@ label.part-name::after {
     no-repeat;
 }
 
-#volume-slider::-webkit-slider-thumb {
+.part-volume input {
+  min-width: 0;
+  height: 1rem;
+}
+
+#volume-slider::-webkit-slider-thumb,
+.part-volume input::-webkit-slider-thumb {
   appearance: none;
   width: 0.6rem;
   height: 0.6rem;
@@ -475,7 +507,8 @@ label.part-name::after {
   background: var(--foreground);
 }
 
-#volume-slider::-moz-range-thumb {
+#volume-slider::-moz-range-thumb,
+.part-volume input::-moz-range-thumb {
   width: 0.6rem;
   height: 0.6rem;
   border: none;
@@ -497,12 +530,13 @@ label.part-name::after {
 }
 
 /* The first touch only brings the controls back */
-.idle .part-name select {
+.idle :is(.part-name select, .part-volume) {
   pointer-events: none;
 }
 
 .idle :is(#top-bar, #time-display),
 .idle .names-on-hover .part .part-name,
+.idle .part .part-volume,
 .idle .part-name::after {
   opacity: 0;
 }

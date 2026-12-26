@@ -42,6 +42,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private readonly audioContext: AudioContext
   readonly outputs: Outputs
   private readonly silencedOutputs = new Set<Output>()
+  private readonly volumes = new Map<Output, number>()
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
@@ -197,12 +198,32 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   setHeard(output: Output, isHeard: boolean) {
     if (isHeard) this.silencedOutputs.delete(output)
     else this.silencedOutputs.add(output)
+    this.updateGate(output)
+  }
 
+  volumeOf(output: Output) {
+    return this.volumes.get(output) ?? 1
+  }
+
+  setVolume(output: Output, volume: number) {
+    this.volumes.set(output, volume)
+    this.updateGate(output)
+  }
+
+  /** Squared like the volumes in songs, see `updateLoudness` */
+  private updateGate(output: Output) {
     output.gate.gain.setTargetAtTime(
-      isHeard ? 1 : 0,
+      this.isHeard(output) ? this.volumeOf(output) ** 2 : 0,
       this.audioContext.currentTime,
       CLICK_FREE_GATE_SECONDS
     )
+  }
+
+  private resetOutputs() {
+    const changed = new Set([...this.silencedOutputs, ...this.volumes.keys()])
+    this.silencedOutputs.clear()
+    this.volumes.clear()
+    for (const output of changed) this.updateGate(output)
   }
 
   position() {
@@ -236,7 +257,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   async load(midi: MidiParser, channelSounds: ChannelSounds = {}) {
     this.pause()
     this.updateStrategies({ channelSounds })
-    for (const output of this.silencedOutputs) this.setHeard(output, true)
+    this.resetOutputs()
     this.state = loadMidi(this.state, midi)
     this.emitProgress()
     return this

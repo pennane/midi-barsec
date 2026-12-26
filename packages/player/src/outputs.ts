@@ -18,6 +18,12 @@ export type Outputs = {
   drums: Record<DrumGroup, Output>
 }
 
+/** The number of a channel, or a group of drums */
+export type Part = number | DrumGroup
+
+export const outputOf = ({ channels, drums }: Outputs, part: Part): Output =>
+  typeof part === 'number' ? channels[part] : drums[part]
+
 export type UsedChannel = {
   channel: number
   /** Of its first note, a few songs change it later */

@@ -1,7 +1,8 @@
 import {
   isSoundName,
   MidiPlayer,
-  Output,
+  outputOf,
+  Part,
   soundOf,
   SOUNDS,
   UsedChannel,
@@ -13,6 +14,7 @@ import { heardAfterClick } from './heardParts'
 import { channelName, DRUM_NAMES } from './partNames'
 
 const SAME_AS_SONG = ''
+const MAX_VOLUME_PERCENT = 150
 
 const asPercentage = (share: number): string => `${share * 100}%`
 
@@ -68,6 +70,39 @@ const createDrumName = (name: string): HTMLElement => {
   return label
 }
 
+const createVolumeSlider = (
+  player: MidiPlayer,
+  playlist: Playlist,
+  part: Part
+) => {
+  const output = outputOf(player.outputs, part)
+  const slider = document.createElement('input')
+  slider.type = 'range'
+  slider.max = String(MAX_VOLUME_PERCENT)
+  slider.step = '5'
+  slider.value = String(Math.round(player.volumeOf(output) * 100))
+
+  const percentage = document.createElement('span')
+  const showPercentage = () => {
+    percentage.textContent = `${slider.value}%`
+  }
+  showPercentage()
+
+  slider.addEventListener('input', () => {
+    player.setVolume(output, Number(slider.value) / 100)
+    showPercentage()
+  })
+  slider.addEventListener('change', () => {
+    void playlist.saveVolume(part, player.volumeOf(output))
+  })
+
+  const element = document.createElement('div')
+  element.className = 'part-volume'
+  element.append(slider, percentage)
+  element.addEventListener('click', (event) => event.stopPropagation()) // would pause the song
+  return { element, slider }
+}
+
 /** Lie on top of the drawn grid, one for each square */
 export const createPartButtons = (player: MidiPlayer, playlist: Playlist) => {
   const element = document.createElement('div')
@@ -82,10 +117,14 @@ export const createPartButtons = (player: MidiPlayer, playlist: Playlist) => {
       ...pickers.map(({ label }) => label),
       ...drums.map((group) => createDrumName(DRUM_NAMES[group]))
     ]
-    const outputs: Output[] = [
-      ...channels.map(({ channel }) => player.outputs.channels[channel]),
-      ...drums.map((group) => player.outputs.drums[group])
+    const usedParts: Part[] = [
+      ...channels.map(({ channel }) => channel),
+      ...drums
     ]
+    const outputs = usedParts.map((part) => outputOf(player.outputs, part))
+    const volumes = usedParts.map((part) =>
+      createVolumeSlider(player, playlist, part)
+    )
     const buttons = outputs.map(() => document.createElement('button'))
     const layout = layOutGrid(channels.length, drums.length)
 
@@ -96,7 +135,7 @@ export const createPartButtons = (player: MidiPlayer, playlist: Playlist) => {
       part.style.top = asPercentage(y / layout.height)
       part.style.width = asPercentage(width / layout.width)
       part.style.height = asPercentage(height / layout.height)
-      part.append(buttons[i], names[i])
+      part.append(buttons[i], names[i], volumes[i].element)
       return part
     })
 
@@ -125,7 +164,9 @@ export const createPartButtons = (player: MidiPlayer, playlist: Playlist) => {
     updateNames = () => {
       for (const { update } of pickers) update()
       buttons.forEach((button, i) => {
-        button.ariaLabel = `Listen to ${names[i].firstChild?.textContent}`
+        const name = names[i].firstChild?.textContent
+        button.ariaLabel = `Listen to ${name}`
+        volumes[i].slider.ariaLabel = `Volume of ${name}`
       })
     }
 

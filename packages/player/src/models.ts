@@ -56,6 +56,10 @@ export type MidiPlayer = {
   isHeard(output: Output): boolean
   /** Lasts until another song is loaded */
   setHeard(output: Output, isHeard: boolean): void
+  /** 1 is as loud as the song asks */
+  volumeOf(output: Output): number
+  /** Lasts until another song is loaded */
+  setVolume(output: Output, volume: number): void
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {

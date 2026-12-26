@@ -1,5 +1,5 @@
 import { createMidiParser, readSongDetails } from 'parser'
-import { MidiPlayer, SoundChoice } from 'player'
+import { MidiPlayer, outputOf, Part, SoundChoice } from 'player'
 import {
   addSong,
   listSongs,
@@ -65,6 +65,12 @@ export class Playlist {
     await updateSong(this.current)
   }
 
+  async saveVolume(part: Part, volume: number): Promise<void> {
+    if (!this.current) return
+    this.current.volumes.set(part, volume)
+    await updateSong(this.current)
+  }
+
   async remove(song: Song): Promise<void> {
     await removeSong(song.id)
 
@@ -105,6 +111,9 @@ export class Playlist {
 
   private async select(song: Song): Promise<void> {
     await this.player.load(createMidiParser(song.file), song.channelSounds)
+    for (const [part, volume] of song.volumes) {
+      this.player.setVolume(outputOf(this.player.outputs, part), volume)
+    }
     this.current = song
     localStorage.setItem(LAST_SONG_ID, String(song.id))
     this.onChange()

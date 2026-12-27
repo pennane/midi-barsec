@@ -5,6 +5,7 @@ import { noiseEffects } from './soundEffects'
 import {
   createSynth,
   oneWave,
+  PLAIN,
   SOLO,
   Synth,
   SynthConfig,
@@ -18,6 +19,7 @@ const createChiptuneSynth = ({
   wave: WaveShape
 }): Synth =>
   createSynth({
+    ...PLAIN,
     ...config,
     waves: oneWave(wave),
     players: SOLO,

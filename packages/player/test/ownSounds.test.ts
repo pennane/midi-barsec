@@ -8,6 +8,7 @@ import {
   endOfTrack,
   fadeStartOf,
   loudnessOf,
+  noteOff,
   noteOn
 } from './helpers'
 
@@ -104,4 +105,22 @@ test('a wave with its own envelope fades while the others are held', () => {
   expect(fadeStartOf(held)).toBeUndefined()
   expect(fadeStartOf(fading)).toBe(0)
   expect(loudnessOf(fading)).toBe(loudnessOf(held))
+})
+
+test('vibrato and breath stop with the note', () => {
+  const { ctx, oscillators, noises } = createTestContext()
+  ctx.strategies.playAs = 'flute'
+  ctx.strategies.style = 'rich'
+
+  processEvent(ctx, noteOn(72))
+  const [tone, vibrato] = oscillators
+  expect(tone.detune.inputs.map(({ gain }) => gain.value)).toContain(14)
+  expect(noises).toHaveLength(1)
+
+  processEvent(ctx, noteOff(72))
+  expect([tone, vibrato, noises[0]].map(({ stopped }) => stopped)).toEqual([
+    true,
+    true,
+    true
+  ])
 })

@@ -2,10 +2,24 @@ import { Util } from 'parser'
 import { AmpConfig, getOrCreateAmp } from './amp'
 import { Instrument, Note, SoundContext } from '../models'
 import { bendMultiplier } from './pitchBend'
+import { startNoise } from './noise'
 import { releaseNote } from './releaseNote'
 
 const MIDDLE_C = 60
 const RUNG_OUT_LEVEL = 0.03
+
+const VIBRATO_HZ = 5
+/** Players only add it to notes they have time to hold */
+const VIBRATO_START_SECONDS = 0.25
+const VIBRATO_FULL_SECONDS = 0.8
+
+/** Close to the note's pitch, or it hisses */
+const BREATH_HARMONIC = 2
+const BREATH_SHARPNESS = 6
+const BREATH_PUFF = 3
+const BREATH_PUFF_SECONDS = 0.02
+const BREATH_SETTLED_SECONDS = 0.12
+
 /** Stopping a wave any faster is heard as a click */
 const CLICK_FREE_RELEASE_SECONDS = 0.02
 
@@ -95,7 +109,18 @@ type BodyFilter = {
 /** Several of them slightly out of tune and time sound like a section */
 type Player = { cents: number; delaySeconds: number }
 
-export type SynthConfig = {
+/** What a player adds without the song asking for it */
+type Playing = {
+  vibrato: { type: 'none' } | { type: 'delayed'; cents: number }
+  breath: { type: 'none' } | { type: 'noise'; level: number }
+}
+
+export const PLAIN: Playing = {
+  vibrato: { type: 'none' },
+  breath: { type: 'none' }
+}
+
+export type SynthConfig = Playing & {
   /** Each player plays all of them */
   waves: readonly Wave[]
   players: readonly Player[]
@@ -267,6 +292,60 @@ const createEnvelope = (
   return gain
 }
 
+const startVibrato = (
+  { audioContext, scheduledTime }: SoundContext,
+  oscillators: readonly OscillatorNode[],
+  cents: number
+): OscillatorNode => {
+  const vibrato = audioContext.createOscillator()
+  vibrato.frequency.setValueAtTime(VIBRATO_HZ, scheduledTime)
+
+  const depth = audioContext.createGain()
+  depth.gain.setValueAtTime(0, scheduledTime + VIBRATO_START_SECONDS)
+  depth.gain.linearRampToValueAtTime(
+    cents,
+    scheduledTime + VIBRATO_FULL_SECONDS
+  )
+  vibrato.connect(depth)
+  for (const { detune } of oscillators) depth.connect(detune)
+  vibrato.start(scheduledTime)
+  return vibrato
+}
+
+/** Strongest as the note starts */
+const startBreath = (
+  ctx: SoundContext,
+  output: AudioNode,
+  baseFrequency: number,
+  level: number
+): AudioBufferSourceNode => {
+  const { audioContext, scheduledTime } = ctx
+  const filter = audioContext.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(
+    baseFrequency * BREATH_HARMONIC,
+    scheduledTime
+  )
+  filter.Q.setValueAtTime(BREATH_SHARPNESS, scheduledTime)
+
+  const gain = audioContext.createGain()
+  gain.gain.setValueAtTime(0, scheduledTime)
+  gain.gain.linearRampToValueAtTime(
+    level * BREATH_PUFF,
+    scheduledTime + BREATH_PUFF_SECONDS
+  )
+  gain.gain.exponentialRampToValueAtTime(
+    level,
+    scheduledTime + BREATH_SETTLED_SECONDS
+  )
+
+  const noise = startNoise(ctx)
+  noise.connect(filter)
+  filter.connect(gain)
+  gain.connect(output)
+  return noise
+}
+
 const connectLevel = (
   { audioContext, scheduledTime }: SoundContext,
   output: AudioNode,
@@ -310,6 +389,7 @@ const createWaveSetter = (shape: WaveShape) => {
 
 export const createSynth = (config: SynthConfig): Synth => {
   const { waves, players, filter, output, envelope, gainMultiplier } = config
+  const { vibrato, breath } = config
   const waveSetters = waves.map(({ shape }) => createWaveSetter(shape))
 
   return {
@@ -359,8 +439,18 @@ export const createSynth = (config: SynthConfig): Synth => {
         })
       })
 
+      const sources: AudioScheduledSourceNode[] = [...oscillators]
+      if (vibrato.type === 'delayed') {
+        sources.push(startVibrato(ctx, oscillators, vibrato.cents))
+      }
+      if (breath.type === 'noise') {
+        sources.push(
+          startBreath(ctx, releaseGain, baseFrequency, breath.level * peak)
+        )
+      }
+
       const note: Note = {
-        sources: oscillators,
+        sources,
         pitched: oscillators,
         releaseGain,
         baseFrequency,

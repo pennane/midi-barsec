@@ -8,6 +8,7 @@ type Players = SynthConfig['players']
 const SHORTEST_DECAY_SECONDS = 0.05
 const DELAY_BETWEEN_PLAYERS_SECONDS = 0.004
 const DEFAULT_DETUNE_CENTS = 9
+const LOUDEST_BREATH = 0.3
 /** The amp wants a much weaker sound than the speakers */
 const AMP_INPUT_SHARE = 0.2
 export const MAX_WAVES = 4
@@ -379,6 +380,36 @@ export const SYNTH_SETTINGS: readonly Setting<SynthConfig>[] = [
     write: (synth, release) => ({
       ...synth,
       envelope: { ...synth.envelope, release }
+    })
+  },
+  {
+    type: 'slider',
+    scale: 'even',
+    label: 'Vibrato',
+    min: 0,
+    max: 50,
+    format: formatCents,
+    read: ({ vibrato }) => (vibrato.type === 'delayed' ? vibrato.cents : 0),
+    write: (synth, cents) => ({
+      ...synth,
+      vibrato: cents > 0 ? { type: 'delayed', cents } : { type: 'none' }
+    })
+  },
+  {
+    type: 'slider',
+    scale: 'even',
+    label: 'Breath',
+    min: 0,
+    max: 100,
+    format: (percentage) => `${Math.round(percentage)}%`,
+    read: ({ breath }) =>
+      breath.type === 'noise' ? (breath.level / LOUDEST_BREATH) * 100 : 0,
+    write: (synth, percentage) => ({
+      ...synth,
+      breath:
+        percentage > 0
+          ? { type: 'noise', level: (percentage / 100) * LOUDEST_BREATH }
+          : { type: 'none' }
     })
   },
   {

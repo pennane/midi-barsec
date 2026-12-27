@@ -1,5 +1,12 @@
 import { Spec } from 'parser'
-import { createSynth, Envelope, oneWave, SOLO, Synth } from './synth'
+import {
+  createSynth,
+  Envelope,
+  oneWave,
+  PLAIN,
+  SOLO,
+  Synth
+} from './synth'
 
 const {
   AcousticGrandPiano,
@@ -25,6 +32,9 @@ const {
   SynthStrings1,
   SynthStrings2,
   Cello,
+  Piccolo,
+  Flute,
+  Recorder,
   DrawbarOrgan,
   PercussiveOrgan,
   RockOrgan,
@@ -55,6 +65,8 @@ const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
 
 const ELECTRIC_ORGANS: number[] = [DrawbarOrgan, PercussiveOrgan, RockOrgan]
 
+const FLUTES: number[] = [Piccolo, Flute, Recorder]
+
 /** Only heard at the start of a note, as the key goes down */
 const keyClick: Envelope = {
   attack: 0.003,
@@ -63,6 +75,7 @@ const keyClick: Envelope = {
 }
 
 const acousticPiano = createSynth({
+  ...PLAIN,
   waves: oneWave([
     1, 0.75, 0.5, 0.42, 0.3, 0.24, 0.09, 0.05, 0.11, 0.1, 0.08, 0.07, 0.05,
     0.03, 0.03, 0.04, 0.035, 0.03, 0.025, 0.02, 0.018, 0.016, 0.014, 0.012, 0.01
@@ -86,6 +99,7 @@ const acousticPiano = createSynth({
 })
 
 const electricPiano = createSynth({
+  ...PLAIN,
   waves: oneWave([1, 0.22, 0.32, 0.06, 0.12, 0.03, 0.05, 0.02, 0.03]),
   players: SOLO,
   filter: {
@@ -106,6 +120,7 @@ const electricPiano = createSynth({
 })
 
 const guitar = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
@@ -131,6 +146,7 @@ const guitar = createSynth({
 })
 
 const overdrivenGuitar = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: { type: 'open' },
@@ -148,6 +164,7 @@ const overdrivenGuitar = createSynth({
 })
 
 const distortionGuitar = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: { type: 'open' },
@@ -165,6 +182,7 @@ const distortionGuitar = createSynth({
 })
 
 const bass = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
@@ -185,6 +203,7 @@ const bass = createSynth({
 })
 
 const stringSection = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: [
     { cents: -9, delaySeconds: 0 },
@@ -203,6 +222,7 @@ const stringSection = createSynth({
 })
 
 const choir = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: [
     { cents: -11, delaySeconds: 0 },
@@ -229,6 +249,7 @@ const choir = createSynth({
 })
 
 const sax = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
@@ -250,6 +271,7 @@ const sax = createSynth({
 })
 
 const trumpet = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
@@ -271,6 +293,7 @@ const trumpet = createSynth({
 })
 
 const brassSection = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: [
     { cents: -7, delaySeconds: 0 },
@@ -295,7 +318,25 @@ const brassSection = createSynth({
   gainMultiplier: 0.93
 })
 
+/** The chiptune one sounds the most like a flute, it only needed a player */
+const flute = createSynth({
+  waves: oneWave('triangle'),
+  players: SOLO,
+  vibrato: { type: 'delayed', cents: 14 },
+  breath: { type: 'noise', level: 0.084 },
+  filter: { type: 'open' },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.01,
+    decay: 0.1,
+    sustain: { type: 'hold', level: 0.75 },
+    release: 0.2
+  },
+  gainMultiplier: 0.8
+})
+
 const electricOrgan = createSynth({
+  ...PLAIN,
   waves: [
     ...oneWave('sine'),
     {
@@ -325,6 +366,7 @@ const electricOrgan = createSynth({
 })
 
 const churchOrgan = createSynth({
+  ...PLAIN,
   waves: [
     ...oneWave('sine'),
     { shape: 'sine', semitones: 12, level: 0.6, envelope: { type: 'shared' } },
@@ -343,6 +385,7 @@ const churchOrgan = createSynth({
 })
 
 const cello = createSynth({
+  ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
@@ -371,6 +414,7 @@ export const richSynthForProgramNumber = (
   if (ELECTRIC_ORGANS.includes(programNumber)) return electricOrgan
   if (programNumber === ChurchOrgan) return churchOrgan
   if (programNumber === Cello) return cello
+  if (FLUTES.includes(programNumber)) return flute
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax
   if (STRING_SECTIONS.includes(programNumber)) return stringSection

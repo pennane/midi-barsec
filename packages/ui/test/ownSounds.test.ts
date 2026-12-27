@@ -19,7 +19,7 @@ test('own sounds started from the same sound get different names', () => {
 })
 
 test('sounds saved before waves had envelopes, or friends, still open', () => {
-  const { waves, ...synth } = SOUNDS.square.chiptune.config
+  const { waves, vibrato, breath, ...synth } = SOUNDS.square.chiptune.config
   const [{ shape, semitones, level }] = waves
   const older = [
     { ...synth, wave: shape },
@@ -29,6 +29,8 @@ test('sounds saved before waves had envelopes, or friends, still open', () => {
     const json = JSON.stringify([['own a', { name: 'a', synth: saved }]])
     expect(parseOwnSounds(json).get('own a')?.synth).toEqual({
       ...synth,
+      vibrato,
+      breath,
       waves
     })
   }

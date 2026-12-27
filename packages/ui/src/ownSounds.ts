@@ -3,6 +3,7 @@ import {
   oneWave,
   OwnSound,
   OwnSoundId,
+  PLAIN,
   SynthConfig,
   Wave,
   WaveShape
@@ -10,14 +11,15 @@ import {
 
 const OWN_SOUNDS = 'ownSounds'
 
-type SynthWithOneWave = Omit<SynthConfig, 'waves'> & { wave: WaveShape }
-type SynthWithSharedEnvelope = Omit<SynthConfig, 'waves'> & {
+type PlainSynth = Omit<SynthConfig, keyof typeof PLAIN>
+type SynthWithOneWave = Omit<PlainSynth, 'waves'> & { wave: WaveShape }
+type SynthWithSharedEnvelope = Omit<PlainSynth, 'waves'> & {
   waves: Omit<Wave, 'envelope'>[]
 }
 /** Sounds stay as they were saved until one of them changes */
 type SavedSound = {
   name: string
-  synth: SynthConfig | SynthWithSharedEnvelope | SynthWithOneWave
+  synth: SynthConfig | PlainSynth | SynthWithSharedEnvelope | SynthWithOneWave
 }
 
 const upgradeSynth = (synth: SavedSound['synth']): SynthConfig => {
@@ -25,10 +27,10 @@ const upgradeSynth = (synth: SavedSound['synth']): SynthConfig => {
     const waves = synth.waves.map(
       (wave): Wave => ({ envelope: { type: 'shared' }, ...wave })
     )
-    return { ...synth, waves }
+    return { ...PLAIN, ...synth, waves }
   }
   const { wave, ...rest } = synth
-  return { ...rest, waves: oneWave(wave) }
+  return { ...PLAIN, ...rest, waves: oneWave(wave) }
 }
 
 /** JSON has no Infinity and saves it as null, which no other setting uses */

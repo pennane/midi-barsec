@@ -26,6 +26,9 @@ const {
   SynthBrass1,
   SynthBrass2,
   NylonStringGuitar,
+  ElectricMutedGuitar,
+  Violin,
+  Fiddle,
   DistortionGuitar,
   OverdrivenGuitar,
   StringEnsemble1,
@@ -70,7 +73,7 @@ const FLUTES: number[] = [Piccolo, Flute, Recorder]
 
 /** Where a string is plucked decides which of its harmonics are missing */
 const pluckedAt = (shareOfLength: number): number[] =>
-  Array.from({ length: 30 }, (_, i) => {
+  Array.from({ length: 40 }, (_, i) => {
     const harmonic = i + 1
     const strength = Math.sin(harmonic * Math.PI * shareOfLength)
     return Math.abs(strength) / harmonic / Math.sin(Math.PI * shareOfLength)
@@ -151,28 +154,44 @@ const nylonGuitar = createSynth({
 
 const guitar = createSynth({
   ...PLAIN,
-  waves: oneWave('sawtooth'),
+  waves: oneWave(pluckedAt(1 / 5)),
   players: SOLO,
   filter: {
     type: 'closing',
-    startHarmonic: 100,
-    endHarmonic: 50,
-    closeSeconds: 0.6,
-    softestBrightness: 1
+    startHarmonic: 40,
+    endHarmonic: 8,
+    closeSeconds: 0.8,
+    softestBrightness: 0.4
   },
   output: { type: 'clean' },
   envelope: {
     attack: 0.003,
     decay: 0.07,
-    sustain: {
-      type: 'ring',
-      level: 0.45,
-      seconds: 1.8,
-      halvingSemitones: Infinity
-    },
+    sustain: { type: 'ring', level: 0.6, seconds: 3, halvingSemitones: 24 },
     release: 0.15
   },
-  gainMultiplier: 1.7
+  gainMultiplier: 0.98
+})
+
+const mutedGuitar = createSynth({
+  ...PLAIN,
+  waves: oneWave(pluckedAt(1 / 5)),
+  players: SOLO,
+  filter: {
+    type: 'closing',
+    startHarmonic: 20,
+    endHarmonic: 5,
+    closeSeconds: 0.15,
+    softestBrightness: 0.4
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.003,
+    decay: 0.03,
+    sustain: { type: 'ring', level: 0.6, seconds: 0.4, halvingSemitones: 24 },
+    release: 0.06
+  },
+  gainMultiplier: 1.5
 })
 
 const overdrivenGuitar = createSynth({
@@ -414,6 +433,29 @@ const churchOrgan = createSynth({
   gainMultiplier: 0.59
 })
 
+const violin = createSynth({
+  ...PLAIN,
+  waves: oneWave('sawtooth'),
+  players: SOLO,
+  vibrato: { type: 'delayed', cents: 16 },
+  filter: {
+    type: 'body',
+    resonances: [
+      { hz: 460, sharpness: 1.5, boostDb: 4 },
+      { hz: 2800, sharpness: 1.5, boostDb: 4 }
+    ],
+    highCutHz: 5500
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.05,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.18
+  },
+  gainMultiplier: 0.51
+})
+
 const cello = createSynth({
   ...PLAIN,
   waves: oneWave('sawtooth'),
@@ -444,6 +486,7 @@ export const richSynthForProgramNumber = (
   if (ELECTRIC_ORGANS.includes(programNumber)) return electricOrgan
   if (programNumber === ChurchOrgan) return churchOrgan
   if (programNumber === Cello) return cello
+  if (programNumber === Violin || programNumber === Fiddle) return violin
   if (FLUTES.includes(programNumber)) return flute
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax
@@ -451,6 +494,7 @@ export const richSynthForProgramNumber = (
   if (BRASS_SECTIONS.includes(programNumber)) return brassSection
   if (Spec.GeneralMidiInstrument.isBrass(programNumber)) return trumpet
   if (programNumber === NylonStringGuitar) return nylonGuitar
+  if (programNumber === ElectricMutedGuitar) return mutedGuitar
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar
   if (Spec.GeneralMidiInstrument.isGuitar(programNumber)) return guitar

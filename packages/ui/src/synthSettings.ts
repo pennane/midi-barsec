@@ -86,7 +86,8 @@ const SHAPES: Record<string, WaveShape> = {
   square: 'square',
   piano: SOUNDS.piano.rich.config.waves[0].shape,
   'electric piano': SOUNDS['electric piano'].rich.config.waves[0].shape,
-  'plucked string': SOUNDS['nylon guitar'].rich.config.waves[0].shape
+  'nylon string': SOUNDS['nylon guitar'].rich.config.waves[0].shape,
+  'steel string': SOUNDS.guitar.rich.config.waves[0].shape
 }
 
 const FILTERS: Record<string, Filter> = {

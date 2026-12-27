@@ -19,6 +19,7 @@ export const SOUNDS = {
   'church organ': synthsForProgramNumber(program.ChurchOrgan),
   'nylon guitar': synthsForProgramNumber(program.NylonStringGuitar),
   guitar: synthsForProgramNumber(program.SteelStringGuitar),
+  'muted guitar': synthsForProgramNumber(program.ElectricMutedGuitar),
   'overdriven guitar': synthsForProgramNumber(program.OverdrivenGuitar),
   'distortion guitar': synthsForProgramNumber(program.DistortionGuitar),
   bass: synthsForProgramNumber(program.ElectricBassFinger),

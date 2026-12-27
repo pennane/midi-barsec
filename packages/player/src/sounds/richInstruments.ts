@@ -53,12 +53,7 @@ const SAXES: number[] = [SopranoSax, AltoSax, TenorSax, BaritoneSax]
 
 const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
 
-const ORGANS: number[] = [
-  DrawbarOrgan,
-  PercussiveOrgan,
-  RockOrgan,
-  ChurchOrgan
-]
+const ELECTRIC_ORGANS: number[] = [DrawbarOrgan, PercussiveOrgan, RockOrgan]
 
 /** Only heard at the start of a note, as the key goes down */
 const keyClick: Envelope = {
@@ -300,7 +295,7 @@ const brassSection = createSynth({
   gainMultiplier: 0.93
 })
 
-const organ = createSynth({
+const electricOrgan = createSynth({
   waves: [
     ...oneWave('sine'),
     {
@@ -329,6 +324,24 @@ const organ = createSynth({
   gainMultiplier: 0.57
 })
 
+const churchOrgan = createSynth({
+  waves: [
+    ...oneWave('sine'),
+    { shape: 'sine', semitones: 12, level: 0.6, envelope: { type: 'shared' } },
+    { shape: 'sine', semitones: 19, level: 0.4, envelope: { type: 'shared' } }
+  ],
+  players: SOLO,
+  filter: { type: 'open' },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.005,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.06
+  },
+  gainMultiplier: 0.59
+})
+
 const cello = createSynth({
   waves: oneWave('sawtooth'),
   players: SOLO,
@@ -355,7 +368,8 @@ export const richSynthForProgramNumber = (
 ): Synth | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
   if (ELECTRIC_PIANOS.includes(programNumber)) return electricPiano
-  if (ORGANS.includes(programNumber)) return organ
+  if (ELECTRIC_ORGANS.includes(programNumber)) return electricOrgan
+  if (programNumber === ChurchOrgan) return churchOrgan
   if (programNumber === Cello) return cello
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax

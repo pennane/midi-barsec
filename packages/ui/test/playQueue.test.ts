@@ -3,7 +3,8 @@ import {
   addToQueue,
   createQueue,
   moveTo,
-  removeFromQueue
+  removeFromQueue,
+  songsToCome
 } from '../src/playQueue'
 
 const queue = createQueue(['a', 'b', 'c', 'd'], 'a', [])
@@ -27,4 +28,9 @@ test('songs queued later wait only for the ones still to come', () => {
 test('a removed song is not brought back by queueing another', () => {
   const removed = removeFromQueue(withTwoByHand, 'd')
   expect(addToQueue(removed, 'a', 'c').songs).toEqual(['a', 'x', 'c', 'b'])
+})
+
+test('songs already played come again only when repeating', () => {
+  expect(songsToCome(queue, 'c', 'off')).toEqual(['c', 'd'])
+  expect(songsToCome(queue, 'c', 'all')).toEqual(['c', 'd', 'a', 'b'])
 })

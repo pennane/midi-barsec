@@ -235,6 +235,21 @@ button:disabled {
   background: var(--background);
 }
 
+#song-views {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+#song-views button {
+  opacity: 0.6;
+}
+
+#song-views [aria-pressed='true'] {
+  color: var(--accent);
+  opacity: 1;
+}
+
 #song-search {
   width: 100%;
   margin-bottom: 1.5rem;

@@ -1,4 +1,4 @@
-import { moveAfter } from './playOrder'
+import { moveAfter, Repeat } from './playOrder'
 
 /** Songs in the order they play. The ones queued by hand follow the current. */
 export type Queue<T> = {
@@ -52,6 +52,17 @@ export function moveTo<T>(
     songs,
     queuedByHand: queuedByHand.filter((other) => toCome.includes(other))
   }
+}
+
+/** The current song first. Repeating continues from the start. */
+export function songsToCome<T>(
+  { songs }: Queue<T>,
+  current: T | undefined,
+  repeat: Repeat
+): readonly T[] {
+  const index = Math.max(0, songs.findIndex((song) => song === current))
+  const toCome = songs.slice(index)
+  return repeat === 'all' ? [...toCome, ...songs.slice(0, index)] : toCome
 }
 
 export const hasSameSongs = <T>(a: readonly T[], b: readonly T[]): boolean =>

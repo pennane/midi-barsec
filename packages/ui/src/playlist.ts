@@ -9,11 +9,13 @@ import {
   shuffleFrom
 } from './playOrder'
 import {
+  addToQueue,
   createQueue,
   hasSameSongs,
   moveTo,
   Queue,
-  removeFromQueue
+  removeFromQueue,
+  songsToCome
 } from './playQueue'
 import { formatOrder, parseOrder, SongOrder, sortSongs } from './songOrder'
 import {
@@ -45,6 +47,8 @@ export class Playlist {
   repeat = parseRepeat(localStorage.getItem(REPEAT))
   onChange = () => {}
   private queue: Queue<Song> = { songs: [], queuedByHand: [] }
+  /** What turning the shuffle off goes back to */
+  private unshuffled: readonly Song[] = []
   private shuffled = false
 
   constructor(
@@ -61,7 +65,7 @@ export class Playlist {
     this.songs = await listSongs()
     const lastSongId = Number(localStorage.getItem(LAST_SONG_ID))
     const song = this.songs.find(({ id }) => id === lastSongId) ?? this.songs[0]
-    this.queue = createQueue(this.sortedSongs(), song, [])
+    this.setQueue(createQueue(this.sortedSongs(), song, []))
     if (song) await this.select(song)
     this.setShuffled(localStorage.getItem(SHUFFLED) === 'true')
   }
@@ -81,18 +85,21 @@ export class Playlist {
   }
 
   setShuffled(isShuffled: boolean): void {
+    const songs =
+      isShuffled && this.current
+        ? shuffleFrom(this.current, this.unshuffled)
+        : this.unshuffled
     this.shuffled = isShuffled
-    this.fillQueue(this.queue.songs, this.current)
+    this.setQueue(createQueue(songs, this.current, this.queue.queuedByHand))
     localStorage.setItem(SHUFFLED, String(isShuffled))
     this.onChange()
   }
 
-  private fillQueue(songs: readonly Song[], first: Song | undefined): void {
-    const ordered =
-      this.shuffled && first
-        ? shuffleFrom(first, songs)
-        : sortSongs(songs, this.order)
-    this.queue = createQueue(ordered, first, this.queue.queuedByHand)
+  private setQueue(queue: Queue<Song>, current = this.current): void {
+    this.queue = queue
+    this.unshuffled = this.shuffled
+      ? createQueue(this.unshuffled, current, queue.queuedByHand).songs
+      : queue.songs
   }
 
   setRepeat(repeat: Repeat): void {
@@ -120,13 +127,11 @@ export class Playlist {
   /** Anywhere among the songs to come in a shuffle */
   private addToEnd(song: Song): void {
     const { songs, queuedByHand } = this.queue
-    this.queue = createQueue(
-      this.shuffled
-        ? insertAfterAtRandom(songs, this.current, song)
-        : [...songs, song],
-      this.current,
-      queuedByHand
-    )
+    const longer = this.shuffled
+      ? insertAfterAtRandom(songs, this.current, song)
+      : [...songs, song]
+    this.unshuffled = [...this.unshuffled, song]
+    this.setQueue(createQueue(longer, this.current, queuedByHand))
   }
 
   async edit(song: Song, songTitle: SongTitle): Promise<void> {
@@ -169,24 +174,58 @@ export class Playlist {
     }
 
     this.songs = this.songs.filter((other) => other !== song)
-    this.queue = removeFromQueue(this.queue, song)
+    this.unshuffled = this.unshuffled.filter((other) => other !== song)
+    this.setQueue(removeFromQueue(this.queue, song))
     this.onChange()
+  }
+
+  /** The same songs aren't mixed again, so the ones to come stay ahead */
+  private shuffleListed(
+    songs: readonly Song[],
+    listed: readonly Song[],
+    first: Song
+  ): Song[] {
+    return hasSameSongs(songs, listed)
+      ? moveAfter(songs, this.current, first)
+      : shuffleFrom(first, listed)
   }
 
   /** Continues with the other listed songs */
   async playFrom(listed: readonly Song[], song: Song): Promise<void> {
     const { songs, queuedByHand } = this.queue
-    if (this.shuffled && hasSameSongs(songs, listed)) {
-      // The songs still to come stay ahead
-      const shuffled = moveAfter(songs, this.current, song)
-      this.queue = createQueue(shuffled, song, queuedByHand)
-    } else {
-      this.fillQueue(listed, song)
-    }
+    this.unshuffled = listed
+    this.setQueue(
+      createQueue(
+        this.shuffled ? this.shuffleListed(songs, listed, song) : listed,
+        song,
+        queuedByHand
+      ),
+      song
+    )
     await this.play(song)
   }
 
-  private async play(song: Song): Promise<void> {
+  /** The current song and the ones after it */
+  queuedSongs(): readonly Song[] {
+    return songsToCome(this.queue, this.current, this.repeat)
+  }
+
+  queuedByHandCount(): number {
+    return this.queue.queuedByHand.length
+  }
+
+  addToQueue(song: Song): void {
+    this.setQueue(addToQueue(this.queue, this.current, song))
+    this.onChange()
+  }
+
+  removeFromQueue(song: Song): void {
+    this.unshuffled = this.unshuffled.filter((other) => other !== song)
+    this.setQueue(removeFromQueue(this.queue, song))
+    this.onChange()
+  }
+
+  async play(song: Song): Promise<void> {
     await this.select(song)
     await this.player.play()
   }
@@ -216,7 +255,7 @@ export class Playlist {
       this.player.setVolume(outputOf(this.player.outputs, part), volume)
     }
     this.current = song
-    this.queue = moveTo(this.queue, song)
+    this.setQueue(moveTo(this.queue, song), song)
     localStorage.setItem(LAST_SONG_ID, String(song.id))
     this.onChange()
   }

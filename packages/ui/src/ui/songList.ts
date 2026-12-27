@@ -4,9 +4,15 @@ import { Song } from '../songStorage'
 import { formatTime } from './progressBar'
 import { openSongEditor } from './songEditor'
 
+const sidebar = document.getElementById('sidebar')!
 const songList = document.getElementById('song-list')!
 const columnHeadings = document.getElementById('song-columns')!
 const searchInput = document.getElementById('song-search') as HTMLInputElement
+const songFilters = document.getElementById('song-filters')!
+const showSongs = document.getElementById('show-songs')!
+const showQueue = document.getElementById('show-queue')!
+
+let shownView: 'songs' | 'queue' = 'songs'
 
 const COLUMN_NAMES: Record<Column, string> = {
   title: 'title',
@@ -33,7 +39,8 @@ function createAction(name: string, song: Song, act: () => void): HTMLElement {
 function createSongRow(
   playlist: Playlist,
   song: Song,
-  play: () => Promise<void>
+  play: () => Promise<void>,
+  actions: readonly HTMLElement[]
 ): HTMLElement {
   const title = createText('song-title', song.title)
   title.title = song.fileName
@@ -48,16 +55,13 @@ function createSongRow(
   )
   playButton.addEventListener('click', () => void play())
 
-  const actions = document.createElement('div')
-  actions.className = 'song-actions'
-  actions.append(
-    createAction('edit', song, () => openSongEditor(playlist, song)),
-    createAction('remove', song, () => void playlist.remove(song))
-  )
+  const actionList = document.createElement('div')
+  actionList.className = 'song-actions'
+  actionList.append(...actions)
 
   const row = document.createElement('li')
   row.classList.toggle('current', song.id === playlist.current?.id)
-  row.append(playButton, actions)
+  row.append(playButton, actionList)
   return row
 }
 
@@ -74,19 +78,62 @@ function renderColumnHeadings(playlist: Playlist): void {
   })
 }
 
-export function renderSongList(playlist: Playlist): void {
+function createFoundRows(playlist: Playlist): HTMLElement[] {
   const search = searchInput.value.trim()
   const found = playlist
     .sortedSongs()
     .filter((song) => matchesSearch(song, search))
 
-  renderColumnHeadings(playlist)
-  songList.replaceChildren(
-    ...found.map((song) =>
-      createSongRow(playlist, song, () => playlist.playFrom(found, song))
+  return found.map((song) => {
+    const queue = createAction('queue', song, () => playlist.addToQueue(song))
+    const edit = createAction('edit', song, () =>
+      openSongEditor(playlist, song)
     )
-  )
-  if (found.length === 0) songList.textContent = 'nothing found'
+    const remove = createAction(
+      'remove',
+      song,
+      () => void playlist.remove(song)
+    )
+    const isCurrent = song === playlist.current
+    return createSongRow(
+      playlist,
+      song,
+      () => playlist.playFrom(found, song),
+      isCurrent ? [edit, remove] : [queue, edit, remove]
+    )
+  })
+}
+
+const createQueueRows = (playlist: Playlist): HTMLElement[] =>
+  playlist.queuedSongs().map((song) => {
+    const unqueue = createAction('unqueue', song, () =>
+      playlist.removeFromQueue(song)
+    )
+    return createSongRow(
+      playlist,
+      song,
+      () => playlist.play(song),
+      song === playlist.current ? [] : [unqueue]
+    )
+  })
+
+export function renderSongList(playlist: Playlist): void {
+  const count = playlist.queuedByHandCount()
+  showSongs.ariaPressed = String(shownView === 'songs')
+  showQueue.ariaPressed = String(shownView === 'queue')
+  showQueue.textContent = count > 0 ? `queue (${count})` : 'queue'
+  songFilters.hidden = shownView === 'queue'
+
+  renderColumnHeadings(playlist)
+  const rows =
+    shownView === 'queue'
+      ? createQueueRows(playlist)
+      : createFoundRows(playlist)
+  songList.replaceChildren(...rows)
+  if (rows.length === 0) {
+    songList.textContent =
+      shownView === 'queue' ? 'nothing queued' : 'nothing found'
+  }
 }
 
 export function initSongList(playlist: Playlist): void {
@@ -101,6 +148,14 @@ export function initSongList(playlist: Playlist): void {
       return heading
     })
   )
+
+  const show = (view: typeof shownView) => {
+    shownView = view
+    renderSongList(playlist)
+    sidebar.scrollTop = 0
+  }
+  showSongs.addEventListener('click', () => show('songs'))
+  showQueue.addEventListener('click', () => show('queue'))
 
   searchInput.addEventListener('input', () => renderSongList(playlist))
   // Keeps space from also controlling the player

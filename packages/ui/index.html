@@ -44,8 +44,14 @@
   <aside id="sound-editor" aria-label="Edit sound"></aside>
   <aside id="sidebar" aria-label="Songs">
     <div id="song-list-top">
-      <input id="song-search" type="search" placeholder="search" aria-label="Search songs" autocomplete="off" />
-      <div id="song-columns"></div>
+      <div id="song-views">
+        <button id="show-songs">songs</button>
+        <button id="show-queue">queue</button>
+      </div>
+      <div id="song-filters">
+        <input id="song-search" type="search" placeholder="search" aria-label="Search songs" autocomplete="off" />
+        <div id="song-columns"></div>
+      </div>
     </div>
     <ul id="song-list"></ul>
   </aside>

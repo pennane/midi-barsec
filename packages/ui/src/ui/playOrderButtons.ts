@@ -3,7 +3,7 @@ import { Playlist } from '../playlist'
 
 const REPEAT_LABELS: Record<Repeat, string> = {
   off: 'Repeat: off',
-  all: 'Repeat: all songs',
+  all: 'Repeat: the queue',
   one: 'Repeat: this song'
 }
 

@@ -19,7 +19,8 @@ export {
   isSoundName,
   songSoundOf,
   soundOf,
-  SOUNDS
+  SOUNDS,
+  synthConfigOf
 } from './sounds/sounds'
 export type {
   ChannelSounds,

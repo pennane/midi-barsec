@@ -1,9 +1,11 @@
 import { DRUM_GROUPS, MidiPlayer, Output, Part, UsedOutputs } from 'player'
+import { OwnSounds } from '../ownSounds'
 import { Playlist } from '../playlist'
 import { Area, layOutGrid } from './gridLayout'
 import { PALETTES } from './palettes'
 import { createPartButtons } from './partButtons'
 import { createSavedChoice } from './savedChoice'
+import { SoundEditor } from './soundEditor'
 import {
   heightOf,
   isSilent,
@@ -177,6 +179,8 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
 export const initVisualizer = (
   player: MidiPlayer,
   playlist: Playlist,
+  ownSounds: OwnSounds,
+  soundEditor: SoundEditor,
   analyser: AnalyserNode
 ) => {
   const combinedWave = createWave(analyser, {
@@ -244,7 +248,12 @@ export const initVisualizer = (
     }))
 
   const scrollingNotes = createScrollingNotes()
-  const partButtons = createPartButtons(player, playlist)
+  const partButtons = createPartButtons(
+    player,
+    playlist,
+    ownSounds,
+    soundEditor
+  )
   let shownOutputs: UsedOutputs | undefined
   let shownStrategies = player.currentStrategies()
 

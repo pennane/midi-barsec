@@ -1,6 +1,8 @@
 import { Spec } from 'parser'
 import { instruments, synthsForProgramNumber } from './instruments'
 import { MidiPlayerStrategies, SoundStyle } from '../models'
+import { UsedChannel } from '../outputs'
+import { noiseEffects } from './soundEffects'
 import { createSynth, Synth, SynthConfig } from './synth'
 
 const program = Spec.GeneralMidiInstrument.Instrument
@@ -94,4 +96,16 @@ export const synthOf = (
 
   const ownSound = strategies.ownSounds.get(sound)
   return ownSound && getOrCreateOwnSynth(ownSound.synth)
+}
+
+/** What a channel is playing, or `null` for noises, which are no synths */
+export const synthConfigOf = (
+  strategies: MidiPlayerStrategies,
+  { channel, program }: UsedChannel
+): SynthConfig | null => {
+  const picked = synthOf(strategies, channel)
+  if (picked) return picked.config
+  if (program === undefined) return instruments.basic.default().config
+  if (noiseEffects.has(program)) return null
+  return synthsForProgramNumber(program)[strategies.style].config
 }

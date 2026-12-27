@@ -185,7 +185,8 @@ button:disabled {
 
 /* Panels sit between the two bars, so both stay reachable */
 #sidebar,
-#settings {
+#settings,
+#sound-editor {
   position: fixed;
   top: var(--top-bar-height);
   bottom: var(--playback-height);
@@ -196,7 +197,8 @@ button:disabled {
 }
 
 #sidebar.open,
-#settings.open {
+#settings.open,
+#sound-editor.open {
   display: block;
 }
 
@@ -206,7 +208,8 @@ button:disabled {
   padding: 0 var(--edge) 0.5rem;
 }
 
-#settings {
+#settings,
+#sound-editor {
   right: 0;
   width: min(100vw, 22rem);
   padding: 0.5rem var(--edge);
@@ -426,16 +429,6 @@ option {
   font-variant-numeric: tabular-nums;
 }
 
-.own-sound {
-  display: block;
-  margin-top: 1.125rem;
-  font-weight: 550;
-}
-
-.own-sound[aria-expanded='true'] {
-  color: var(--accent);
-}
-
 .synth-group + .synth-group {
   margin-top: 1.75rem;
 }
@@ -449,10 +442,10 @@ option {
   margin-left: auto;
 }
 
-.own-sound-actions {
+.sound-actions {
   display: flex;
   gap: 1.25rem;
-  margin: 1.25rem 0 2rem;
+  margin: 2rem 0;
   font-weight: 550;
 }
 

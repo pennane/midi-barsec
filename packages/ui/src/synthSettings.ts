@@ -9,6 +9,10 @@ const SHORTEST_DECAY_SECONDS = 0.05
 const DELAY_BETWEEN_PLAYERS_SECONDS = 0.004
 const DEFAULT_DETUNE_CENTS = 9
 const LOUDEST_BREATH = 0.3
+const LONGEST_FADE_SECONDS = 20
+const BRIGHTEST = 100
+/** Puts the brightness of a body filter on the same scale as the others */
+const BODY_HZ_PER_BRIGHTNESS = 250
 /** The amp wants a much weaker sound than the speakers */
 const AMP_INPUT_SHARE = 0.2
 export const MAX_WAVES = 4
@@ -61,10 +65,16 @@ export const settingInside = <Whole, Part>(
           withPart(whole, setting.write(partOf(whole), value))
       }
 
+/** The slider's end can be slightly off after its math */
+const isEndless = (fadeSeconds: number): boolean =>
+  fadeSeconds > LONGEST_FADE_SECONDS * 0.99
+
 const formatSeconds = (seconds: number): string =>
   seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`
 const formatPercentage = (share: number): string =>
   `${Math.round(share * 100)}%`
+const formatFade = (seconds: number): string =>
+  isEndless(seconds) ? 'never' : formatSeconds(seconds)
 const formatCents = (cents: number): string => `${Math.round(cents)} cents`
 const formatSemitones = (semitones: number): string =>
   semitones > 0 ? `+${semitones}` : String(semitones)
@@ -106,6 +116,10 @@ const OUTPUTS: Record<string, Output> = {
 
 const brightnessOf = (filter: Filter): number | null => {
   switch (filter.type) {
+    case 'open':
+      return BRIGHTEST
+    case 'body':
+      return filter.highCutHz / BODY_HZ_PER_BRIGHTNESS
     case 'steady':
       return filter.harmonic
     case 'closing':
@@ -119,6 +133,12 @@ const brightnessOf = (filter: Filter): number | null => {
 const withBrightness = (filter: Filter, brightness: number): Filter => {
   const change = brightness / (brightnessOf(filter) ?? brightness)
   switch (filter.type) {
+    case 'open':
+      return brightness < BRIGHTEST
+        ? { type: 'steady', harmonic: brightness, lowestHz: 0 }
+        : filter
+    case 'body':
+      return { ...filter, highCutHz: brightness * BODY_HZ_PER_BRIGHTNESS }
     case 'steady':
       return {
         ...filter,
@@ -213,33 +233,27 @@ export const ENVELOPE_SETTINGS: readonly Setting<Envelope>[] = [
     })
   },
   {
-    type: 'choice',
-    label: 'Held notes',
-    options: ['stay', 'fade'],
-    read: ({ sustain }) => (sustain.type === 'hold' ? 'stay' : 'fade'),
-    write: (envelope, choice) => {
-      const { level } = envelope.sustain
-      return {
-        ...envelope,
-        sustain:
-          choice === 'stay'
-            ? { type: 'hold', level }
-            : { type: 'ring', level, seconds: 3, halvingSemitones: 24 }
-      }
-    }
-  },
-  {
     type: 'slider',
     scale: 'growing',
     label: 'Fade',
     min: 0.1,
-    max: 20,
-    format: formatSeconds,
-    read: ({ sustain }) => (sustain.type === 'ring' ? sustain.seconds : null),
-    write: (envelope, seconds) =>
-      envelope.sustain.type === 'ring'
-        ? { ...envelope, sustain: { ...envelope.sustain, seconds } }
-        : envelope
+    max: LONGEST_FADE_SECONDS,
+    format: formatFade,
+    read: ({ sustain }) =>
+      sustain.type === 'ring' ? sustain.seconds : LONGEST_FADE_SECONDS,
+    write: (envelope, seconds) => {
+      const { sustain } = envelope
+      const { level } = sustain
+      if (isEndless(seconds)) {
+        return { ...envelope, sustain: { type: 'hold', level } }
+      }
+      const halvingSemitones =
+        sustain.type === 'ring' ? sustain.halvingSemitones : 24
+      return {
+        ...envelope,
+        sustain: { type: 'ring', level, seconds, halvingSemitones }
+      }
+    }
   }
 ]
 
@@ -427,7 +441,7 @@ export const SYNTH_SETTINGS: readonly Setting<SynthConfig>[] = [
     scale: 'growing',
     label: 'Brightness',
     min: 1,
-    max: 100,
+    max: BRIGHTEST,
     format: formatPlain,
     read: ({ filter }) => brightnessOf(filter),
     write: (synth, brightness) => ({
@@ -492,3 +506,13 @@ export const SYNTH_SETTINGS: readonly Setting<SynthConfig>[] = [
     }
   }
 ]
+
+const BASIC_LABELS = ['Brightness', 'Attack', 'Fade', 'Vibrato', 'Volume']
+
+/** Enough to make a sound your own */
+export const BASIC_SETTINGS = BASIC_LABELS.flatMap((basic) =>
+  SYNTH_SETTINGS.filter(({ label }) => label === basic)
+)
+export const MORE_SETTINGS = SYNTH_SETTINGS.filter(
+  ({ label }) => !BASIC_LABELS.includes(label)
+)

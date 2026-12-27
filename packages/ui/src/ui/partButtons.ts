@@ -6,16 +6,20 @@ import {
   Part,
   songSoundOf,
   soundOf,
+  synthConfigOf,
   UsedChannel,
   UsedOutputs
 } from 'player'
+import { OwnSounds } from '../ownSounds'
 import { Playlist } from '../playlist'
 import { layOutGrid } from './gridLayout'
 import { heardAfterClick } from './heardParts'
 import { channelName, DRUM_NAMES } from './partNames'
+import { SoundEditor } from './soundEditor'
 import { createSoundOptions, soundName } from './soundMenu'
 
 const SAME_AS_SONG = ''
+const EDIT = 'edit'
 const MAX_VOLUME_PERCENT = 150
 
 const asPercentage = (share: number): string => `${share * 100}%`
@@ -24,6 +28,8 @@ const asPercentage = (share: number): string => `${share * 100}%`
 const createSoundPicker = (
   player: MidiPlayer,
   playlist: Playlist,
+  ownSounds: OwnSounds,
+  soundEditor: SoundEditor,
   used: UsedChannel
 ) => {
   const name = document.createElement('span')
@@ -35,8 +41,36 @@ const createSoundPicker = (
   label.append(name, select)
   label.addEventListener('click', (event) => event.stopPropagation()) // would pause the song
 
+  /** Built-in sounds are copied first, only for this channel */
+  const editSound = async () => {
+    const strategies = player.currentStrategies()
+    const sound = soundOf(strategies, used.channel)
+    if (isOwnSoundId(sound)) {
+      soundEditor.open(sound, () => {})
+      return
+    }
+
+    const synth = synthConfigOf(strategies, used)
+    if (!synth) return
+    const song = playlist.current
+    const picked = strategies.channelSounds[used.channel]
+    const id = ownSounds.add(`my ${name.textContent}`, synth)
+    await playlist.pickSound(used.channel, id)
+    soundEditor.open(id, () => {
+      if (playlist.current === song) {
+        void playlist.pickSound(used.channel, picked)
+      }
+      ownSounds.remove(id)
+    })
+  }
+
   select.addEventListener('change', () => {
     const { value } = select
+    if (value === EDIT) {
+      update()
+      void editSound()
+      return
+    }
     const sound =
       isSoundName(value) || isOwnSoundId(value) || value === 'as written'
         ? value
@@ -53,7 +87,10 @@ const createSoundPicker = (
       sound === 'as written' ? writtenName : soundName(strategies, sound)
 
     const asWritten = `as written (${writtenName})`
+    const edit = new Option('edit this sound…', EDIT)
+    edit.disabled = synthConfigOf(strategies, used) === null
     select.replaceChildren(
+      edit,
       ...(songSound === 'as written'
         ? [new Option(asWritten, SAME_AS_SONG)]
         : [
@@ -113,14 +150,19 @@ const createVolumeSlider = (
 }
 
 /** Lie on top of the drawn grid, one for each square */
-export const createPartButtons = (player: MidiPlayer, playlist: Playlist) => {
+export const createPartButtons = (
+  player: MidiPlayer,
+  playlist: Playlist,
+  ownSounds: OwnSounds,
+  soundEditor: SoundEditor
+) => {
   const element = document.createElement('div')
   element.id = 'parts'
   let updateNames = () => {}
 
   const showOutputs = ({ channels, drums }: UsedOutputs) => {
     const pickers = channels.map((used) =>
-      createSoundPicker(player, playlist, used)
+      createSoundPicker(player, playlist, ownSounds, soundEditor, used)
     )
     const names = [
       ...pickers.map(({ label }) => label),

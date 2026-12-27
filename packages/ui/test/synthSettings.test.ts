@@ -96,3 +96,9 @@ test('waves can be added and removed without touching the others', () => {
   expect(waves[0]).toBe(square)
   expect(waves[1].semitones).toBe(7)
 })
+
+test('fading at the end of its slider never fades', () => {
+  const ringing = change(SOUNDS.square.chiptune.config, 'Fade', 2)
+  expect(ringing.envelope.sustain).toMatchObject({ type: 'ring', seconds: 2 })
+  expect(change(ringing, 'Fade', 20).envelope.sustain.type).toBe('hold')
+})

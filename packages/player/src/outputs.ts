@@ -76,10 +76,14 @@ export function createOutputs(
 }
 
 /** Drops the levels an earlier playback left, also the ones still queued */
-export function resetReverbSends({ channels }: Outputs, now: number): void {
+export function resetReverbSends(
+  { channels }: Outputs,
+  level: number,
+  now: number
+): void {
   for (const { reverbSend } of channels) {
     reverbSend.gain.cancelScheduledValues(0)
-    reverbSend.gain.setValueAtTime(0, now)
+    reverbSend.gain.setValueAtTime(level, now)
   }
 }
 

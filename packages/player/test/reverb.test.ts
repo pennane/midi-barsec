@@ -26,3 +26,23 @@ test('reverb set later in a song is gone when it starts again', async () => {
   player.seek(0)
   expect(reverbSend.gain.value).toBe(0)
 })
+
+test('more reverb also reaches songs that ask for none', async () => {
+  const { player } = await createTestPlayer(
+    [0, noteOn(60)],
+    [0, controlChange(Effects1Depth, 127, 1)],
+    [1500, endOfTrack()]
+  )
+  const levels = () =>
+    player.outputs.channels
+      .slice(0, 2)
+      .map(({ reverbSend }) => reverbSend.gain.value)
+  await player.play()
+  expect(levels()).toEqual([0, 1])
+
+  player.updateStrategies({ reverb: 'more' })
+  expect(levels()).toEqual([0.4, 1])
+
+  player.updateStrategies({ reverb: 'off' })
+  expect(levels()).toEqual([0, 0])
+})

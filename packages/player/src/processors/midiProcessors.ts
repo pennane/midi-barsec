@@ -4,6 +4,7 @@ import { MAX_VIBRATO_CENTS } from '../constants'
 import { Channel, EventProcessor, Note, PlaybackContext } from '../models'
 import { bendMultiplier } from '../sounds/pitchBend'
 import { getOrCreateChannel, NO_PARAMETER } from '../channel'
+import { reverbLevel } from '../reverb'
 
 /** Bends the notes already sounding, and any played after */
 const setPitchBend = (
@@ -159,9 +160,12 @@ export const controllerProcessors = {
     channel.panner.pan.setValueAtTime(pan, ctx.scheduledTime)
   },
   [Spec.MidiControllerChange.Effects1Depth]: (ctx, event) => {
-    const reverb = (event.data2 ?? 0) / 127
+    const written = (event.data2 ?? 0) / 127
     const { reverbSend } = ctx.outputs.channels[event.channel]
-    reverbSend.gain.setValueAtTime(reverb, ctx.scheduledTime)
+    reverbSend.gain.setValueAtTime(
+      reverbLevel(ctx.strategies.reverb, written),
+      ctx.scheduledTime
+    )
   },
   [Spec.MidiControllerChange.SustainPedal]: (ctx, event) => {
     if (event.data2 === undefined) return

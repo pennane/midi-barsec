@@ -120,10 +120,11 @@ export const createTestContext = () => {
       style: 'chiptune',
       playAs: 'as written',
       channelSounds: {},
+      reverb: 'as written',
       percussion: { type: 'enabled' },
       mix: { type: 'enabled' },
       pedal: { type: 'enabled' },
-      effects: { type: 'enabled' }
+      vibrato: { type: 'enabled' }
     },
     audioContext,
     outputs: createOutputs(

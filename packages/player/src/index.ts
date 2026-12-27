@@ -5,6 +5,7 @@ export type {
   MidiPlayer,
   MidiPlayerEventMap,
   MidiPlayerStrategies,
+  ReverbAmount,
   SoundStyle
 } from './models'
 export { outputOf } from './outputs'

@@ -93,10 +93,11 @@ gainNode.connect(audioContext.destination)
 // Create player
 const player = createPlayer(audioContext, gainNode, {
   instruments: { type: 'instruments' },
+  reverb: 'as written',
   percussion: { type: 'enabled' },
   mix: { type: 'enabled' },
   pedal: { type: 'enabled' },
-  effects: { type: 'enabled' }
+  vibrato: { type: 'enabled' }
 })
 
 // Load and play MIDI

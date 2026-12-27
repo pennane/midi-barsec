@@ -24,8 +24,8 @@ const createControllerStrategy = (
 
 export const mixStrategy = createControllerStrategy('mix', 'Mix', 'flat')
 export const pedalStrategy = createControllerStrategy('pedal', 'Pedal', 'off')
-export const effectsStrategy = createControllerStrategy(
-  'effects',
-  'Effects',
+export const vibratoStrategy = createControllerStrategy(
+  'vibrato',
+  'Vibrato',
   'off'
 )

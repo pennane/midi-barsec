@@ -37,10 +37,11 @@ const defaultStrategies: MidiPlayerStrategies = {
   style: 'chiptune',
   playAs: 'as written',
   channelSounds: {},
+  reverb: 'as written',
   percussion: { type: 'enabled' },
   mix: { type: 'enabled' },
   pedal: { type: 'enabled' },
-  effects: { type: 'enabled' }
+  vibrato: { type: 'enabled' }
 }
 
 class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {

@@ -1,3 +1,5 @@
+import { ReverbAmount } from './models'
+
 const FADE_OUT_SECONDS = 2
 const NEARLY_SILENT = 0.001
 const FIRST_ECHO_SECONDS = 0.022
@@ -7,6 +9,9 @@ const LOW_CUT_HZ = 180
 /** Compared to the sound itself, for a channel that asks for full reverb */
 const LEVEL = 0.6
 
+/** For songs that ask for none, when more is wanted */
+const LEAST_WITH_MORE = 0.4
+
 /** One for each ear. Other seeds are other halls, some notes louder in each. */
 const HALL_SEEDS = [123456789, 987654321] as const
 
@@ -14,6 +19,18 @@ export type Reverb = {
   input: AudioNode
   /** Stops what is still echoing */
   cut: () => void
+}
+
+/** How much a channel gets, from 0 to 1, when its song asks for `written` */
+export const reverbLevel = (amount: ReverbAmount, written: number): number => {
+  switch (amount) {
+    case 'off':
+      return 0
+    case 'as written':
+      return written
+    case 'more':
+      return LEAST_WITH_MORE + (1 - LEAST_WITH_MORE) * written
+  }
 }
 
 /** Xorshift, gives the same numbers from -1 to 1 every time */

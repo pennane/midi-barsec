@@ -58,8 +58,7 @@ const groupByController: {
   [Spec.MidiControllerChange.ExpressionControllerMSB]: 'mix',
   [Spec.MidiControllerChange.PanMSB]: 'mix',
   [Spec.MidiControllerChange.SustainPedal]: 'pedal',
-  [Spec.MidiControllerChange.ModulationWheelMSB]: 'effects',
-  [Spec.MidiControllerChange.Effects1Depth]: 'effects'
+  [Spec.MidiControllerChange.ModulationWheelMSB]: 'vibrato'
 }
 
 const processControllerEvent: EventProcessor<

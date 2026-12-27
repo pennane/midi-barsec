@@ -15,7 +15,6 @@ const {
   AllNotesOff,
   ChannelVolumeMSB,
   DataEntryMSB,
-  Effects1Depth,
   ExpressionControllerMSB,
   ModulationWheelMSB,
   PanMSB,
@@ -36,7 +35,6 @@ const playWithout = (...ignored: ControllerGroup[]) => {
   processEvent(ctx, controlChange(ExpressionControllerMSB, 0))
   processEvent(ctx, controlChange(PanMSB, HARD_LEFT))
   processEvent(ctx, controlChange(ModulationWheelMSB, 127))
-  processEvent(ctx, controlChange(Effects1Depth, 127))
   processEvent(ctx, controlChange(SustainPedal, 127))
   processEvent(ctx, noteOn(A4))
   processEvent(ctx, noteOff(A4))
@@ -46,8 +44,7 @@ const playWithout = (...ignored: ControllerGroup[]) => {
     volume: channel.gain.gain.value,
     pan: channel.panner.pan.value,
     isHeldByPedal: !oscillators[0].stopped,
-    vibratoCents: vibratoCentsOf(oscillators[0]),
-    reverb: ctx.outputs.channels[0].reverbSend.gain.value
+    vibratoCents: vibratoCentsOf(oscillators[0])
   }
 }
 
@@ -55,26 +52,21 @@ const asWritten = {
   volume: 0,
   pan: -1,
   isHeldByPedal: true,
-  vibratoCents: 50,
-  reverb: 1
+  vibratoCents: 50
 }
 
 test('each group of controllers is ignored on its own', () => {
   expect(playWithout()).toEqual(asWritten)
   expect(playWithout('mix')).toEqual({ ...asWritten, volume: 1, pan: 0 })
   expect(playWithout('pedal')).toEqual({ ...asWritten, isHeldByPedal: false })
-  expect(playWithout('effects')).toEqual({
-    ...asWritten,
-    vibratoCents: 0,
-    reverb: 0
-  })
+  expect(playWithout('vibrato')).toEqual({ ...asWritten, vibratoCents: 0 })
 })
 
 test('bend range and all notes off are followed with every group ignored', () => {
   const { ctx, oscillators } = createTestContext()
   ctx.strategies.mix = { type: 'disabled' }
   ctx.strategies.pedal = { type: 'disabled' }
-  ctx.strategies.effects = { type: 'disabled' }
+  ctx.strategies.vibrato = { type: 'disabled' }
 
   processEvent(ctx, controlChange(RegisteredParameterMSB, 0))
   processEvent(ctx, controlChange(RegisteredParameterLSB, 0))

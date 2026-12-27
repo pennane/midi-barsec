@@ -3,6 +3,7 @@ import { createPlayer } from 'player'
 import { Playlist } from './playlist.ts'
 import './style.css'
 import { initUi } from './ui/index.ts'
+import { countFirstPlay } from './visitStats.ts'
 
 import defaultMidiFile from './chaozfantasy.mid?arraybuffer'
 
@@ -49,6 +50,7 @@ async function start(): Promise<void> {
     console.error('Failed to open the saved songs:', error)
   }
   initUi(player, playlist, volumeGain, analyserNode)
+  countFirstPlay(player)
 }
 
 void start()

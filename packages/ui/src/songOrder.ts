@@ -8,14 +8,17 @@ const SORT_VALUES = {
   title: (song) => song.title,
   artist: (song) => song.artist,
   added: (song) => song.addedAtMs,
+  channels: (song) => song.details.channelCount,
   time: (song) => song.details.durationSeconds
 } satisfies Record<string, (song: SortableSong) => SortValue>
 
 type SortKey = keyof typeof SORT_VALUES
-export type SongOrder = { by: SortKey; direction: 'ascending' | 'descending' }
+type Direction = 'ascending' | 'descending'
+export type SongOrder = { by: SortKey; direction: Direction }
 
 const COLUMN_KEYS = {
   title: ['title', 'artist'],
+  channels: ['channels'],
   time: ['time']
 } as const satisfies Record<string, readonly SortKey[]>
 
@@ -27,12 +30,17 @@ export const DEFAULT_ORDER: SongOrder = { by: 'added', direction: 'ascending' }
 export const isSortedBy = (order: SongOrder, column: Column): boolean =>
   COLUMN_KEYS[column].some((key) => key === order.by)
 
+/** The songs with the most channels are the interesting ones */
+const directionsOf = (by: SortKey): Direction[] =>
+  by === 'channels'
+    ? ['descending', 'ascending']
+    : ['ascending', 'descending']
+
 /** Goes through the column's keys in both directions, then to the default */
 export function nextOrder(order: SongOrder, column: Column): SongOrder {
-  const steps = COLUMN_KEYS[column].flatMap((by): SongOrder[] => [
-    { by, direction: 'ascending' },
-    { by, direction: 'descending' }
-  ])
+  const steps = COLUMN_KEYS[column].flatMap((by): SongOrder[] =>
+    directionsOf(by).map((direction) => ({ by, direction }))
+  )
   const current = steps.findIndex(
     ({ by, direction }) => by === order.by && direction === order.direction
   )
@@ -61,7 +69,7 @@ const compareKnown = (a: string | number, b: string | number): number =>
 const compareValues = (
   a: SortValue,
   b: SortValue,
-  direction: SongOrder['direction']
+  direction: Direction
 ): number => {
   if (a === null || b === null) return Number(a === null) - Number(b === null)
   return direction === 'ascending' ? compareKnown(a, b) : compareKnown(b, a)

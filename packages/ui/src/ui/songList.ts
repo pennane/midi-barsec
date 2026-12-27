@@ -1,5 +1,5 @@
 import { Playlist } from '../playlist'
-import { COLUMNS, isSortedBy, matchesSearch, nextOrder } from '../songOrder'
+import { Column, COLUMNS, isSortedBy, matchesSearch, nextOrder } from '../songOrder'
 import { Song } from '../songStorage'
 import { formatTime } from './progressBar'
 import { openSongEditor } from './songEditor'
@@ -7,6 +7,12 @@ import { openSongEditor } from './songEditor'
 const songList = document.getElementById('song-list')!
 const columnHeadings = document.getElementById('song-columns')!
 const searchInput = document.getElementById('song-search') as HTMLInputElement
+
+const COLUMN_NAMES: Record<Column, string> = {
+  title: 'title',
+  channels: 'ch',
+  time: 'time'
+}
 
 function createText(className: string, text: string): HTMLElement {
   const element = document.createElement('span')
@@ -33,6 +39,7 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
   playButton.append(
     title,
     createText('song-artist', song.artist ?? ''),
+    createText('song-channels', String(song.details.channelCount)),
     createText('song-time', formatTime(song.details.durationSeconds))
   )
   playButton.addEventListener('click', () => void playlist.pick(song))
@@ -57,7 +64,8 @@ function renderColumnHeadings(playlist: Playlist): void {
   columnHeadings.querySelectorAll('button').forEach((heading, i) => {
     const column = COLUMNS[i]
     const isSorted = isSortedBy(order, column)
-    heading.textContent = isSorted ? `${order.by} ${arrow}` : column
+    const name = order.by === 'artist' ? 'artist' : COLUMN_NAMES[column]
+    heading.textContent = isSorted ? `${name} ${arrow}` : COLUMN_NAMES[column]
     heading.classList.toggle('current', isSorted)
   })
 }
@@ -80,6 +88,7 @@ export function initSongList(playlist: Playlist): void {
     ...COLUMNS.map((column) => {
       const heading = document.createElement('button')
       heading.className = `song-${column}`
+      heading.title = `Sort by ${column}`
       heading.addEventListener('click', () =>
         playlist.setOrder(nextOrder(playlist.order, column))
       )

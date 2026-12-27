@@ -47,6 +47,13 @@ test('the third click on a heading goes back to the order added', () => {
   expect(nextOrder(second, 'time')).toEqual(DEFAULT_ORDER)
 })
 
+test('sorting by channels starts from the most', () => {
+  expect(nextOrder(DEFAULT_ORDER, 'channels')).toEqual({
+    by: 'channels',
+    direction: 'descending'
+  })
+})
+
 test('search finds songs by words from any of title, artist and year', () => {
   const find = (search: string) =>
     SONGS.filter((song) => matchesSearch(song, search)).map((s) => s.title)

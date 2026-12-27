@@ -426,6 +426,19 @@ option {
   color: var(--accent);
 }
 
+.synth-group + .synth-group {
+  margin-top: 1.75rem;
+}
+
+.synth-group > button,
+.remove-wave {
+  font-weight: 550;
+}
+
+.remove-wave {
+  margin-left: auto;
+}
+
 .own-sound-actions {
   display: flex;
   gap: 1.25rem;

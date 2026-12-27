@@ -6,10 +6,18 @@ import {
   SynthConfig
 } from 'player'
 import { OwnSounds } from '../ownSounds'
-import { SYNTH_SETTINGS } from '../synthSettings'
+import {
+  addWave,
+  extraWaveSettings,
+  FIRST_WAVE_SETTINGS,
+  MAX_WAVES,
+  removeWave,
+  settingOfWave,
+  SYNTH_SETTINGS
+} from '../synthSettings'
 import { createStartingPoints } from './soundMenu'
 import { createRow } from './strategyControl/lib'
-import { createSynthControl } from './synthControls'
+import { createSynthControl, SynthControl } from './synthControls'
 
 const section = document.getElementById('own-sounds')!
 
@@ -19,6 +27,17 @@ const createButton = (text: string, act: () => void): HTMLButtonElement => {
   button.addEventListener('click', act)
   return button
 }
+
+const createGroup = (rows: readonly HTMLElement[]): HTMLElement => {
+  const group = document.createElement('div')
+  group.className = 'synth-group'
+  group.append(...rows)
+  return group
+}
+
+/** Changes when other rows are needed */
+const shapeOfEditor = ({ waves }: SynthConfig): string =>
+  waves.map(({ envelope }) => envelope.type).join()
 
 const createNameInput = (
   name: string,
@@ -52,19 +71,66 @@ export function initOwnSoundList(
 
   const createEditor = (id: OwnSoundId, nameButton: HTMLElement) => {
     const sound = () => ownSounds.sounds.get(id)!
-    const show = () => {
-      for (const control of controls) control.show(sound().synth)
-    }
+    const synthRows = document.createElement('div')
+    let controls: SynthControl[] = []
 
     const change = (edit: (synth: SynthConfig) => SynthConfig) => {
-      ownSounds.set(id, { ...sound(), synth: edit(sound().synth) })
-      show()
-      if (!player.isPlaying()) player.playSample(sound().synth)
+      const before = sound().synth
+      const synth = edit(before)
+      ownSounds.set(id, { ...sound(), synth })
+      if (shapeOfEditor(synth) !== shapeOfEditor(before)) renderSynth()
+      for (const control of controls) control.show(synth)
+      if (!player.isPlaying()) player.playSample(synth)
     }
-    const controls = SYNTH_SETTINGS.map((setting) =>
-      createSynthControl(setting, change)
-    )
-    show()
+
+    const createWaveRows = (index: number): HTMLElement[] => {
+      const { waves, envelope } = sound().synth
+      const settings =
+        index === 0
+          ? FIRST_WAVE_SETTINGS
+          : extraWaveSettings(waves[index], envelope)
+      const waveControls = settings.map((setting) =>
+        createSynthControl(
+          `wave-${index + 1}`,
+          settingOfWave(setting, index),
+          change
+        )
+      )
+      controls.push(...waveControls)
+      const rows = waveControls.map(({ element }) => element)
+
+      if (index > 0) {
+        const remove = createButton('remove', () =>
+          change((synth) => removeWave(synth, index))
+        )
+        remove.className = 'remove-wave'
+        remove.ariaLabel = `Remove wave ${index + 1}`
+        rows[0].append(remove)
+      }
+      return rows
+    }
+
+    const renderSynth = () => {
+      const focusedId = document.activeElement?.id
+      controls = []
+      const { waves } = sound().synth
+      const waveGroups = waves.map((_, i) => createGroup(createWaveRows(i)))
+      const add = createButton('add wave', () => change(addWave))
+      add.disabled = waves.length === MAX_WAVES
+
+      const common = SYNTH_SETTINGS.map((setting) =>
+        createSynthControl('synth', setting, change)
+      )
+      controls.push(...common)
+      synthRows.replaceChildren(
+        ...waveGroups,
+        createGroup([add]),
+        createGroup(common.map(({ element }) => element))
+      )
+      if (focusedId) document.getElementById(focusedId)?.focus()
+    }
+    renderSynth()
+    for (const control of controls) control.show(sound().synth)
 
     const actions = document.createElement('div')
     actions.className = 'own-sound-actions'
@@ -85,7 +151,7 @@ export function initOwnSoundList(
         ownSounds.set(id, { ...sound(), name })
         nameButton.textContent = name
       }),
-      ...controls.map(({ element }) => element),
+      synthRows,
       actions
     )
     return editor

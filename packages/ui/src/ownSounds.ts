@@ -4,17 +4,29 @@ import {
   OwnSound,
   OwnSoundId,
   SynthConfig,
+  Wave,
   WaveShape
 } from 'player'
 
 const OWN_SOUNDS = 'ownSounds'
 
 type SynthWithOneWave = Omit<SynthConfig, 'waves'> & { wave: WaveShape }
+type SynthWithSharedEnvelope = Omit<SynthConfig, 'waves'> & {
+  waves: Omit<Wave, 'envelope'>[]
+}
 /** Sounds stay as they were saved until one of them changes */
-type SavedSound = { name: string; synth: SynthConfig | SynthWithOneWave }
+type SavedSound = {
+  name: string
+  synth: SynthConfig | SynthWithSharedEnvelope | SynthWithOneWave
+}
 
 const upgradeSynth = (synth: SavedSound['synth']): SynthConfig => {
-  if ('waves' in synth) return synth
+  if ('waves' in synth) {
+    const waves = synth.waves.map(
+      (wave): Wave => ({ envelope: { type: 'shared' }, ...wave })
+    )
+    return { ...synth, waves }
+  }
   const { wave, ...rest } = synth
   return { ...rest, waves: oneWave(wave) }
 }

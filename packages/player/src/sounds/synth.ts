@@ -16,13 +16,6 @@ type HarmonicLevels = readonly number[]
 
 export type WaveShape = BasicWave | HarmonicLevels
 
-/** `semitones` is how far it is from the played note */
-export type Wave = { shape: WaveShape; semitones: number; level: number }
-
-export const oneWave = (shape: WaveShape): readonly Wave[] => [
-  { shape, semitones: 0, level: 1 }
-]
-
 /** What a held note does after the decay */
 type Sustain =
   | { type: 'hold'; level: number }
@@ -34,12 +27,24 @@ type Sustain =
       halvingSemitones: number
     }
 
-type Envelope = {
+export type Envelope = {
   attack: number
   decay: number
   sustain: Sustain
-  release: number
 }
+
+export type Wave = {
+  shape: WaveShape
+  /** How far it is from the played note */
+  semitones: number
+  level: number
+  /** Shared: the one of the whole sound */
+  envelope: { type: 'shared' } | { type: 'own'; envelope: Envelope }
+}
+
+export const oneWave = (shape: WaveShape): readonly Wave[] => [
+  { shape, semitones: 0, level: 1, envelope: { type: 'shared' } }
+]
 
 /**
  * Starts bright and gets duller, like a plucked string.
@@ -102,7 +107,8 @@ export type SynthConfig = {
     | VowelFilter
     | BodyFilter
   output: { type: 'clean' } | { type: 'amp'; amp: AmpConfig }
-  envelope: Envelope
+  /** All waves are released together, also those with their own envelope */
+  envelope: Envelope & { release: number }
   gainMultiplier: number
 }
 
@@ -233,6 +239,34 @@ const connectFilter = (
   return createMovingFilter(ctx, output, startHz, endHz, filter.closeSeconds)
 }
 
+const createEnvelope = (
+  { audioContext, scheduledTime }: SoundContext,
+  output: AudioNode,
+  { attack, decay, sustain }: Envelope,
+  noteNumber: number,
+  peak: number
+): GainNode => {
+  const gain = audioContext.createGain()
+  const decayedAt = scheduledTime + attack + decay
+
+  gain.gain.setValueAtTime(0, scheduledTime)
+  gain.gain.linearRampToValueAtTime(peak, scheduledTime + attack)
+  if (decay > 0) {
+    gain.gain.exponentialRampToValueAtTime(peak * sustain.level, decayedAt)
+  }
+  if (sustain.type === 'ring') {
+    const ringSeconds =
+      sustain.seconds * 2 ** ((MIDDLE_C - noteNumber) / sustain.halvingSemitones)
+    gain.gain.exponentialRampToValueAtTime(
+      peak * RUNG_OUT_LEVEL,
+      decayedAt + ringSeconds
+    )
+  }
+
+  gain.connect(output)
+  return gain
+}
+
 const connectLevel = (
   { audioContext, scheduledTime }: SoundContext,
   output: AudioNode,
@@ -276,51 +310,33 @@ const createWaveSetter = (shape: WaveShape) => {
 
 export const createSynth = (config: SynthConfig): Synth => {
   const { waves, players, filter, output, envelope, gainMultiplier } = config
-  const { attack, decay, sustain, release } = envelope
   const waveSetters = waves.map(({ shape }) => createWaveSetter(shape))
 
   return {
     config,
     playNote(ctx, channel, { noteNumber, velocity }) {
       const baseFrequency = Util.midiNoteToFrequency(noteNumber)
-      const gain = ctx.audioContext.createGain()
-      const finalVelocity = velocity * gainMultiplier
-
-      gain.gain.setValueAtTime(0, ctx.scheduledTime)
-
-      gain.gain.linearRampToValueAtTime(
-        finalVelocity,
-        ctx.scheduledTime + attack
-      )
-
-      if (decay > 0) {
-        gain.gain.exponentialRampToValueAtTime(
-          finalVelocity * sustain.level,
-          ctx.scheduledTime + attack + decay
-        )
-      }
-
-      if (sustain.type === 'ring') {
-        const ringSeconds =
-          sustain.seconds *
-          2 ** ((MIDDLE_C - noteNumber) / sustain.halvingSemitones)
-        gain.gain.exponentialRampToValueAtTime(
-          finalVelocity * RUNG_OUT_LEVEL,
-          ctx.scheduledTime + attack + decay + ringSeconds
-        )
-      }
+      const peak = velocity * gainMultiplier
 
       const releaseGain = ctx.audioContext.createGain()
-      gain.connect(releaseGain)
       releaseGain.connect(
         output.type === 'amp'
           ? getOrCreateAmp(ctx, channel, output.amp)
           : channel.panner
       )
 
-      const input = connectFilter(ctx, gain, filter, baseFrequency, velocity)
+      const connectEnvelope = (envelope: Envelope): AudioNode => {
+        const gain = createEnvelope(ctx, releaseGain, envelope, noteNumber, peak)
+        return connectFilter(ctx, gain, filter, baseFrequency, velocity)
+      }
+      const sharedInput = connectEnvelope(envelope)
 
-      const oscillators = waves.flatMap(({ semitones, level }, i) => {
+      const oscillators = waves.flatMap((wave, i) => {
+        const { semitones, level } = wave
+        const input =
+          wave.envelope.type === 'own'
+            ? connectEnvelope(wave.envelope.envelope)
+            : sharedInput
         const waveInput = connectLevel(ctx, input, level)
 
         return players.map(({ cents, delaySeconds }) => {
@@ -354,7 +370,9 @@ export const createSynth = (config: SynthConfig): Synth => {
       return note
     },
     stopNote(ctx, channel, note, { reapplied }) {
-      const fadeSeconds = reapplied ? CLICK_FREE_RELEASE_SECONDS : release
+      const fadeSeconds = reapplied
+        ? CLICK_FREE_RELEASE_SECONDS
+        : envelope.release
       releaseNote(ctx, channel, note, fadeSeconds)
     }
   }

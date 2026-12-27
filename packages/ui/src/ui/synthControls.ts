@@ -1,19 +1,21 @@
 import { SynthConfig } from 'player'
-import { ChoiceSetting, SliderSetting, SynthSetting } from '../synthSettings'
+import { ChoiceSetting, Setting, SliderSetting } from '../synthSettings'
 import { createRow } from './strategyControl/lib'
 
 const SLIDER_STEPS = 1000
 
-type SynthControl = {
+type ChangeSynth = (edit: (synth: SynthConfig) => SynthConfig) => void
+
+export type SynthControl = {
   element: HTMLElement
   show: (synth: SynthConfig) => void
 }
 
-const idOf = (label: string): string =>
-  `synth-${label.toLowerCase().replace(/ /g, '-')}`
+const idOf = (part: string, label: string): string =>
+  `${part}-${label.toLowerCase().replace(/ /g, '-')}`
 
 /** Growing: every step is as much longer, brighter or louder as the last */
-const createScale = ({ scale, min, max }: SliderSetting) =>
+const createScale = ({ scale, min, max }: SliderSetting<SynthConfig>) =>
   scale === 'even'
     ? {
         firstStep: min,
@@ -31,8 +33,9 @@ const createScale = ({ scale, min, max }: SliderSetting) =>
       }
 
 const createSliderControl = (
-  setting: SliderSetting,
-  change: (edit: (synth: SynthConfig) => SynthConfig) => void
+  part: string,
+  setting: SliderSetting<SynthConfig>,
+  change: ChangeSynth
 ): SynthControl => {
   const { label, format, read, write } = setting
   const { firstStep, lastStep, toStep, toValue } = createScale(setting)
@@ -52,7 +55,7 @@ const createSliderControl = (
     change((synth) => write(synth, value))
   })
 
-  const row = createRow(idOf(label), label, slider)
+  const row = createRow(idOf(part, label), label, slider)
   row.append(text)
   return {
     element: row,
@@ -66,8 +69,9 @@ const createSliderControl = (
 }
 
 const createChoiceControl = (
-  { label, options, read, write }: ChoiceSetting,
-  change: (edit: (synth: SynthConfig) => SynthConfig) => void
+  part: string,
+  { label, options, read, write }: ChoiceSetting<SynthConfig>,
+  change: ChangeSynth
 ): SynthControl => {
   const select = document.createElement('select')
   select.append(...options.map((option) => new Option(option)))
@@ -76,7 +80,7 @@ const createChoiceControl = (
     change((synth) => write(synth, value))
   })
   return {
-    element: createRow(idOf(label), label, select),
+    element: createRow(idOf(part, label), label, select),
     show: (synth) => {
       select.value = read(synth)
     }
@@ -84,9 +88,11 @@ const createChoiceControl = (
 }
 
 export const createSynthControl = (
-  setting: SynthSetting,
-  change: (edit: (synth: SynthConfig) => SynthConfig) => void
+  /** Keeps the ids of rows with the same label apart */
+  part: string,
+  setting: Setting<SynthConfig>,
+  change: ChangeSynth
 ): SynthControl =>
   setting.type === 'slider'
-    ? createSliderControl(setting, change)
-    : createChoiceControl(setting, change)
+    ? createSliderControl(part, setting, change)
+    : createChoiceControl(part, setting, change)

@@ -1,6 +1,14 @@
 import { SOUNDS, SynthConfig } from 'player'
 import { expect, test } from 'vitest'
-import { SYNTH_SETTINGS } from '../src/synthSettings'
+import {
+  addWave,
+  extraWaveSettings,
+  FIRST_WAVE_SETTINGS,
+  removeWave,
+  Setting,
+  settingOfWave,
+  SYNTH_SETTINGS
+} from '../src/synthSettings'
 
 const builtIn = Object.values(SOUNDS).flatMap(({ chiptune, rich }) => [
   chiptune.config,
@@ -8,10 +16,23 @@ const builtIn = Object.values(SOUNDS).flatMap(({ chiptune, rich }) => [
 ])
 const synths = [
   ...builtIn,
-  ...builtIn.map((synth) => ({
-    ...synth,
-    waves: [...synth.waves, { shape: 'sine' as const, semitones: 7, level: 1 }]
-  }))
+  ...builtIn.map((synth): SynthConfig => {
+    const { attack, decay, sustain } = synth.envelope
+    const envelope = { attack, decay, sustain }
+    const [first] = synth.waves
+    const own = { ...first, envelope: { type: 'own' as const, envelope } }
+    return { ...addWave(synth), waves: [first, own] }
+  })
+]
+
+const settingsOf = (synth: SynthConfig): Setting<SynthConfig>[] => [
+  ...synth.waves.flatMap((wave, i) =>
+    (i === 0
+      ? FIRST_WAVE_SETTINGS
+      : extraWaveSettings(wave, synth.envelope)
+    ).map((setting) => settingOfWave(setting, i))
+  ),
+  ...SYNTH_SETTINGS
 ]
 
 /** Like dragging a slider, or picking an option */
@@ -24,7 +45,7 @@ const change = (synth: SynthConfig, label: string, value: number | string) => {
 
 test('every sound can be shown by the settings', () => {
   for (const synth of synths) {
-    for (const setting of SYNTH_SETTINGS) {
+    for (const setting of settingsOf(synth)) {
       if (setting.type === 'choice') {
         expect(setting.options).toContain(setting.read(synth))
       } else {
@@ -36,7 +57,7 @@ test('every sound can be shown by the settings', () => {
 
 test('what is written is read back, whatever the sound', () => {
   for (const synth of synths) {
-    for (const setting of SYNTH_SETTINGS) {
+    for (const setting of settingsOf(synth)) {
       if (setting.type === 'choice') {
         for (const option of setting.options) {
           expect(setting.read(setting.write(synth, option))).toBe(option)
@@ -54,4 +75,22 @@ test('brightness keeps how far a closing filter moves', () => {
   const brighter = change(closing, 'Brightness', 6)
   expect(closing.filter).toMatchObject({ startHarmonic: 10, endHarmonic: 3 })
   expect(brighter.filter).toMatchObject({ startHarmonic: 20, endHarmonic: 6 })
+})
+
+test('waves can be added and removed without touching the others', () => {
+  const synth = SOUNDS.square.chiptune.config
+  const [square] = synth.waves
+  const three = addWave(addWave(synth))
+  const raised = settingOfWave(
+    extraWaveSettings(three.waves[2], three.envelope).find(
+      ({ label }) => label === 'Pitch'
+    )!,
+    2
+  )
+  if (raised.type !== 'slider') throw new Error('Pitch should be a slider')
+
+  const { waves } = removeWave(raised.write(three, 7), 1)
+  expect(waves).toHaveLength(2)
+  expect(waves[0]).toBe(square)
+  expect(waves[1].semitones).toBe(7)
 })

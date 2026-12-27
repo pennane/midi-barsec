@@ -6,6 +6,7 @@ import {
   createTestContext,
   createTestPlayer,
   endOfTrack,
+  fadeStartOf,
   loudnessOf,
   noteOn
 } from './helpers'
@@ -56,7 +57,12 @@ test('a second wave keeps its level, and its distance when bent', () => {
     ...SOUNDS.square.chiptune.config,
     waves: [
       ...oneWave('square'),
-      { shape: 'sine' as const, semitones: -12, level: 0.5 }
+      {
+        shape: 'sine' as const,
+        semitones: -12,
+        level: 0.5,
+        envelope: { type: 'shared' as const }
+      }
     ]
   }
   ctx.strategies.ownSounds = new Map([['own a', { name: 'a', synth }]])
@@ -70,4 +76,32 @@ test('a second wave keeps its level, and its distance when bent', () => {
   expect(second.frequency.value).toBe(first.frequency.value)
   expect(second.detune.value - first.detune.value).toBe(-1200)
   expect(loudnessOf(second)).toBeCloseTo(loudnessOf(first) / 2)
+})
+
+test('a wave with its own envelope fades while the others are held', () => {
+  const { ctx, oscillators } = createTestContext()
+  const [square] = oneWave('square')
+  const envelope = {
+    attack: 0,
+    decay: 0,
+    sustain: {
+      type: 'ring',
+      level: 1,
+      seconds: 1,
+      halvingSemitones: Infinity
+    }
+  } as const
+  const synth = {
+    ...SOUNDS.square.chiptune.config,
+    waves: [square, { ...square, envelope: { type: 'own' as const, envelope } }]
+  }
+  ctx.strategies.ownSounds = new Map([['own a', { name: 'a', synth }]])
+  ctx.strategies.playAs = 'own a'
+
+  processEvent(ctx, noteOn(60))
+
+  const [held, fading] = oscillators
+  expect(fadeStartOf(held)).toBeUndefined()
+  expect(fadeStartOf(fading)).toBe(0)
+  expect(loudnessOf(fading)).toBe(loudnessOf(held))
 })

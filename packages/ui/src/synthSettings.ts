@@ -1,4 +1,4 @@
-import { SOUNDS, SynthConfig, Wave, WaveShape } from 'player'
+import { Envelope, SOUNDS, SynthConfig, Wave, WaveShape } from 'player'
 
 type Filter = SynthConfig['filter']
 type Output = SynthConfig['output']
@@ -10,30 +10,55 @@ const DELAY_BETWEEN_PLAYERS_SECONDS = 0.004
 const DEFAULT_DETUNE_CENTS = 9
 /** The amp wants a much weaker sound than the speakers */
 const AMP_INPUT_SHARE = 0.2
-const NO_WAVE = 'none'
-const NEW_SECOND_WAVE = { semitones: -12, level: 0.5 }
+export const MAX_WAVES = 3
+const NEW_WAVE: Wave = {
+  shape: 'sine',
+  semitones: -12,
+  level: 0.5,
+  envelope: { type: 'shared' }
+}
 
 /** `null` when the setting does nothing for the sound */
-export type SliderSetting = {
+export type SliderSetting<Target> = {
   type: 'slider'
   scale: 'growing' | 'even'
   label: string
   min: number
   max: number
   format: (value: number) => string
-  read: (synth: SynthConfig) => number | null
-  write: (synth: SynthConfig, value: number) => SynthConfig
+  read: (target: Target) => number | null
+  write: (target: Target, value: number) => Target
 }
 
-export type ChoiceSetting = {
+export type ChoiceSetting<Target> = {
   type: 'choice'
   label: string
   options: readonly string[]
-  read: (synth: SynthConfig) => string
-  write: (synth: SynthConfig, value: string) => SynthConfig
+  read: (target: Target) => string
+  write: (target: Target, value: string) => Target
 }
 
-export type SynthSetting = SliderSetting | ChoiceSetting
+export type Setting<Target> = SliderSetting<Target> | ChoiceSetting<Target>
+
+/** The same setting, for something that contains the target */
+export const settingInside = <Whole, Part>(
+  setting: Setting<Part>,
+  partOf: (whole: Whole) => Part,
+  withPart: (whole: Whole, part: Part) => Whole
+): Setting<Whole> =>
+  setting.type === 'slider'
+    ? {
+        ...setting,
+        read: (whole: Whole) => setting.read(partOf(whole)),
+        write: (whole: Whole, value: number) =>
+          withPart(whole, setting.write(partOf(whole), value))
+      }
+    : {
+        ...setting,
+        read: (whole: Whole) => setting.read(partOf(whole)),
+        write: (whole: Whole, value: string) =>
+          withPart(whole, setting.write(partOf(whole), value))
+      }
 
 const formatSeconds = (seconds: number): string =>
   seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(1)} s`
@@ -60,21 +85,6 @@ const SHAPES: Record<string, WaveShape> = {
   square: 'square',
   piano: SOUNDS.piano.rich.config.waves[0].shape,
   'electric piano': SOUNDS['electric piano'].rich.config.waves[0].shape
-}
-
-const shapeName = ({ shape }: Wave): string =>
-  nameOf(SHAPES, (preset) => isSame(preset, shape))
-
-const secondWaveOf = ({ waves }: SynthConfig): Wave | null => waves[1] ?? null
-
-const withSecondWave = (
-  synth: SynthConfig,
-  change: Partial<Wave>
-): SynthConfig => {
-  const [first, second] = synth.waves
-  return second
-    ? { ...synth, waves: [first, { ...second, ...change }] }
-    : synth
 }
 
 const FILTERS: Record<string, Filter> = {
@@ -153,60 +163,171 @@ const spreadPlayers = (count: number, cents: number): Players =>
         delaySeconds: i * DELAY_BETWEEN_PLAYERS_SECONDS
       }))
 
-const withEnvelope = (
-  synth: SynthConfig,
-  envelope: Partial<SynthConfig['envelope']>
-): SynthConfig => ({
-  ...synth,
-  envelope: { ...synth.envelope, ...envelope }
-})
+const SHAPE_SETTING: Setting<Wave> = {
+  type: 'choice',
+  label: 'Wave',
+  options: Object.keys(SHAPES),
+  read: ({ shape }) => nameOf(SHAPES, (preset) => isSame(preset, shape)),
+  write: (wave, name) => ({ ...wave, shape: SHAPES[name] })
+}
 
-export const SYNTH_SETTINGS: readonly SynthSetting[] = [
-  {
-    type: 'choice',
-    label: 'Wave',
-    options: Object.keys(SHAPES),
-    read: ({ waves }) => shapeName(waves[0]),
-    write: (synth, name) => {
-      const [first, ...others] = synth.waves
-      return { ...synth, waves: [{ ...first, shape: SHAPES[name] }, ...others] }
-    }
-  },
-  {
-    type: 'choice',
-    label: 'Second wave',
-    options: [NO_WAVE, ...Object.keys(SHAPES)],
-    read: (synth) => {
-      const second = secondWaveOf(synth)
-      return second ? shapeName(second) : NO_WAVE
-    },
-    write: (synth, name) => {
-      const [first] = synth.waves
-      if (name === NO_WAVE) return { ...synth, waves: [first] }
-      const second = secondWaveOf(synth) ?? NEW_SECOND_WAVE
-      return { ...synth, waves: [first, { ...second, shape: SHAPES[name] }] }
-    }
-  },
+/** The first wave needs no more, the others are compared to it */
+export const FIRST_WAVE_SETTINGS: readonly Setting<Wave>[] = [SHAPE_SETTING]
+
+export const ENVELOPE_SETTINGS: readonly Setting<Envelope>[] = [
   {
     type: 'slider',
-    scale: 'even',
-    label: 'Its pitch',
-    min: -24,
-    max: 24,
-    format: formatSemitones,
-    read: (synth) => secondWaveOf(synth)?.semitones ?? null,
-    write: (synth, semitones) => withSecondWave(synth, { semitones })
+    scale: 'growing',
+    label: 'Attack',
+    min: 0.001,
+    max: 2,
+    format: formatSeconds,
+    read: ({ attack }) => attack,
+    write: (envelope, attack) => ({ ...envelope, attack })
   },
   {
     type: 'slider',
     scale: 'growing',
-    label: 'Its level',
+    label: 'Decay',
+    min: 0.01,
+    max: 3,
+    format: formatSeconds,
+    read: ({ decay }) => decay,
+    write: (envelope, decay) => ({ ...envelope, decay })
+  },
+  {
+    type: 'slider',
+    scale: 'growing',
+    label: 'Held level',
+    min: 0.01,
+    max: 1,
+    format: formatPercentage,
+    read: ({ decay, sustain }) => (decay > 0 ? sustain.level : 1),
+    write: (envelope, level) => ({
+      ...envelope,
+      decay: Math.max(envelope.decay, SHORTEST_DECAY_SECONDS),
+      sustain: { ...envelope.sustain, level }
+    })
+  },
+  {
+    type: 'choice',
+    label: 'Held notes',
+    options: ['stay', 'fade'],
+    read: ({ sustain }) => (sustain.type === 'hold' ? 'stay' : 'fade'),
+    write: (envelope, choice) => {
+      const { level } = envelope.sustain
+      return {
+        ...envelope,
+        sustain:
+          choice === 'stay'
+            ? { type: 'hold', level }
+            : { type: 'ring', level, seconds: 3, halvingSemitones: 24 }
+      }
+    }
+  },
+  {
+    type: 'slider',
+    scale: 'growing',
+    label: 'Fade',
+    min: 0.1,
+    max: 20,
+    format: formatSeconds,
+    read: ({ sustain }) => (sustain.type === 'ring' ? sustain.seconds : null),
+    write: (envelope, seconds) =>
+      envelope.sustain.type === 'ring'
+        ? { ...envelope, sustain: { ...envelope.sustain, seconds } }
+        : envelope
+  }
+]
+
+const EXTRA_WAVE_SETTINGS: readonly Setting<Wave>[] = [
+  SHAPE_SETTING,
+  {
+    type: 'slider',
+    scale: 'even',
+    label: 'Pitch',
+    min: -24,
+    max: 24,
+    format: formatSemitones,
+    read: ({ semitones }) => semitones,
+    write: (wave, semitones) => ({ ...wave, semitones })
+  },
+  {
+    type: 'slider',
+    scale: 'growing',
+    label: 'Level',
     min: 0.05,
     max: 2,
     format: formatPercentage,
-    read: (synth) => secondWaveOf(synth)?.level ?? null,
-    write: (synth, level) => withSecondWave(synth, { level })
-  },
+    read: ({ level }) => level,
+    write: (wave, level) => ({ ...wave, level })
+  }
+]
+
+const envelopeChoice = (shared: Envelope): Setting<Wave> => ({
+  type: 'choice',
+  label: 'Envelope',
+  options: ['shared', 'own'],
+  read: ({ envelope }) => envelope.type,
+  write: (wave, choice) => ({
+    ...wave,
+    envelope:
+      choice === 'own'
+        ? {
+            type: 'own',
+            envelope: {
+              attack: shared.attack,
+              decay: shared.decay,
+              sustain: shared.sustain
+            }
+          }
+        : { type: 'shared' }
+  })
+})
+
+const ownEnvelopeSettings = (own: Envelope): readonly Setting<Wave>[] =>
+  ENVELOPE_SETTINGS.map((setting) =>
+    settingInside(
+      setting,
+      ({ envelope }) => (envelope.type === 'own' ? envelope.envelope : own),
+      (wave, envelope) => ({ ...wave, envelope: { type: 'own', envelope } })
+    )
+  )
+
+/** An own envelope starts as a copy of the shared one */
+export const extraWaveSettings = (
+  { envelope }: Wave,
+  shared: Envelope
+): readonly Setting<Wave>[] => [
+  ...EXTRA_WAVE_SETTINGS,
+  envelopeChoice(shared),
+  ...(envelope.type === 'own' ? ownEnvelopeSettings(envelope.envelope) : [])
+]
+
+export const settingOfWave = (
+  setting: Setting<Wave>,
+  index: number
+): Setting<SynthConfig> =>
+  settingInside(
+    setting,
+    ({ waves }) => waves[index],
+    (synth, wave) => ({
+      ...synth,
+      waves: synth.waves.map((other, i) => (i === index ? wave : other))
+    })
+  )
+
+export const addWave = (synth: SynthConfig): SynthConfig => ({
+  ...synth,
+  waves: [...synth.waves, NEW_WAVE]
+})
+
+export const removeWave = (synth: SynthConfig, index: number): SynthConfig => ({
+  ...synth,
+  waves: synth.waves.filter((_, i) => i !== index)
+})
+
+export const SYNTH_SETTINGS: readonly Setting<SynthConfig>[] = [
   {
     type: 'choice',
     label: 'Players',
@@ -237,72 +358,16 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
       players: spreadPlayers(synth.players.length, cents)
     })
   },
-  {
-    type: 'slider',
-    scale: 'growing',
-    label: 'Attack',
-    min: 0.001,
-    max: 2,
-    format: formatSeconds,
-    read: ({ envelope }) => envelope.attack,
-    write: (synth, attack) => withEnvelope(synth, { attack })
-  },
-  {
-    type: 'slider',
-    scale: 'growing',
-    label: 'Decay',
-    min: 0.01,
-    max: 3,
-    format: formatSeconds,
-    read: ({ envelope }) => envelope.decay,
-    write: (synth, decay) => withEnvelope(synth, { decay })
-  },
-  {
-    type: 'slider',
-    scale: 'growing',
-    label: 'Level',
-    min: 0.05,
-    max: 1,
-    format: formatPercentage,
-    read: ({ envelope: { decay, sustain } }) =>
-      decay > 0 ? sustain.level : 1,
-    write: (synth, level) =>
-      withEnvelope(synth, {
-        decay: Math.max(synth.envelope.decay, SHORTEST_DECAY_SECONDS),
-        sustain: { ...synth.envelope.sustain, level }
+  ...ENVELOPE_SETTINGS.map((setting) =>
+    settingInside<SynthConfig, Envelope>(
+      setting,
+      ({ envelope }) => envelope,
+      (synth, envelope) => ({
+        ...synth,
+        envelope: { ...synth.envelope, ...envelope }
       })
-  },
-  {
-    type: 'choice',
-    label: 'Held notes',
-    options: ['stay', 'fade'],
-    read: ({ envelope: { sustain } }) =>
-      sustain.type === 'hold' ? 'stay' : 'fade',
-    write: (synth, choice) => {
-      const { level } = synth.envelope.sustain
-      return withEnvelope(synth, {
-        sustain:
-          choice === 'stay'
-            ? { type: 'hold', level }
-            : { type: 'ring', level, seconds: 3, halvingSemitones: 24 }
-      })
-    }
-  },
-  {
-    type: 'slider',
-    scale: 'growing',
-    label: 'Fade',
-    min: 0.1,
-    max: 20,
-    format: formatSeconds,
-    read: ({ envelope: { sustain } }) =>
-      sustain.type === 'ring' ? sustain.seconds : null,
-    write: (synth, seconds) => {
-      const { sustain } = synth.envelope
-      if (sustain.type !== 'ring') return synth
-      return withEnvelope(synth, { sustain: { ...sustain, seconds } })
-    }
-  },
+    )
+  ),
   {
     type: 'slider',
     scale: 'growing',
@@ -311,7 +376,10 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
     max: 5,
     format: formatSeconds,
     read: ({ envelope }) => envelope.release,
-    write: (synth, release) => withEnvelope(synth, { release })
+    write: (synth, release) => ({
+      ...synth,
+      envelope: { ...synth.envelope, release }
+    })
   },
   {
     type: 'choice',

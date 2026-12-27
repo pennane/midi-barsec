@@ -363,11 +363,17 @@ li:focus-within > .song-actions {
 
 .setting select {
   max-width: 10rem;
-  /* Browsers indent the text of a select */
+  /* Every browser but Firefox indents the text of a select */
   margin-left: -4px;
   color: var(--accent);
   font-weight: 550;
   field-sizing: content;
+}
+
+@supports (-moz-appearance: none) {
+  .setting select {
+    margin-left: 0;
+  }
 }
 
 option {

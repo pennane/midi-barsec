@@ -1,5 +1,5 @@
-import { MidiPlayer, OwnSoundId, SynthConfig } from 'player'
-import { OwnSounds } from '../ownSounds'
+import { MidiPlayer, SynthConfig } from 'player'
+import { OwnSoundId, OwnSounds } from '../ownSounds'
 import {
   addWave,
   BASIC_SETTINGS,

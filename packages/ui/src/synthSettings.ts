@@ -1,4 +1,5 @@
-import { Envelope, SOUNDS, SynthConfig, Wave, WaveShape } from 'player'
+import { Envelope, SynthConfig, Wave, WaveShape } from 'player'
+import { SOUNDS } from './builtInSounds'
 
 type Filter = SynthConfig['filter']
 type Output = SynthConfig['output']

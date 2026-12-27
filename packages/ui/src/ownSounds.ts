@@ -1,15 +1,17 @@
-import {
-  MidiPlayer,
-  oneWave,
-  OwnSound,
-  OwnSoundId,
-  PLAIN,
-  SynthConfig,
-  Wave,
-  WaveShape
-} from 'player'
+import { oneWave, PLAIN, SynthConfig, Wave, WaveShape } from 'player'
 
 const OWN_SOUNDS = 'ownSounds'
+
+export type OwnSoundId = `own ${string}`
+export const isOwnSoundId = (name: string): name is OwnSoundId =>
+  name.startsWith('own ')
+
+export type OwnSound = {
+  name: string
+  synth: SynthConfig
+  /** What it started from, to go back to */
+  original: SynthConfig
+}
 
 type PlainSynth = Omit<SynthConfig, keyof typeof PLAIN>
 type SynthWithOneWave = Omit<PlainSynth, 'waves'> & { wave: WaveShape }
@@ -26,9 +28,6 @@ type SavedSound =
   | { name: string; synth: SavedSynth }
   | { name: string; synth: SavedSynth; original: SavedSynth }
 
-/** Can go back to the sound it started from */
-export type EditableSound = OwnSound & { original: SynthConfig }
-
 const upgradeSynth = (synth: SavedSynth): SynthConfig => {
   if ('waves' in synth) {
     const waves = synth.waves.map(
@@ -40,7 +39,7 @@ const upgradeSynth = (synth: SavedSynth): SynthConfig => {
   return { ...PLAIN, ...rest, waves: oneWave(wave) }
 }
 
-const upgradeSound = (sound: SavedSound): EditableSound => {
+const upgradeSound = (sound: SavedSound): OwnSound => {
   const { name, synth } = sound
   const original = 'original' in sound ? sound.original : synth
   return {
@@ -53,7 +52,7 @@ const upgradeSound = (sound: SavedSound): EditableSound => {
 /** JSON has no Infinity and saves it as null, which no other setting uses */
 export const parseOwnSounds = (
   saved: string | null
-): Map<OwnSoundId, EditableSound> =>
+): Map<OwnSoundId, OwnSound> =>
   new Map(
     (
       JSON.parse(saved ?? '[]', (_, value: unknown) =>
@@ -63,7 +62,7 @@ export const parseOwnSounds = (
   )
 
 export const formatOwnSounds = (
-  sounds: ReadonlyMap<OwnSoundId, EditableSound>
+  sounds: ReadonlyMap<OwnSoundId, OwnSound>
 ): string => JSON.stringify([...sounds])
 
 /** 'guitar' is 'guitar 2' if there already is one */
@@ -74,14 +73,10 @@ export const unusedName = (name: string, used: readonly string[]): string => {
   return `${name} ${number}`
 }
 
-/** Saved in the browser, and given to the player whenever they change */
+/** Saved in the browser */
 export class OwnSounds {
   sounds = parseOwnSounds(localStorage.getItem(OWN_SOUNDS))
   private readonly listeners: (() => void)[] = []
-
-  constructor(private readonly player: MidiPlayer) {
-    player.updateOwnSounds(this.sounds)
-  }
 
   onChange(listener: () => void): void {
     this.listeners.push(listener)
@@ -98,7 +93,7 @@ export class OwnSounds {
     return id
   }
 
-  set(id: OwnSoundId, sound: EditableSound): void {
+  set(id: OwnSoundId, sound: OwnSound): void {
     this.replace(new Map(this.sounds).set(id, sound))
   }
 
@@ -108,10 +103,9 @@ export class OwnSounds {
     this.replace(sounds)
   }
 
-  private replace(sounds: Map<OwnSoundId, EditableSound>): void {
+  private replace(sounds: Map<OwnSoundId, OwnSound>): void {
     this.sounds = sounds
     localStorage.setItem(OWN_SOUNDS, formatOwnSounds(sounds))
-    this.player.updateOwnSounds(sounds)
     for (const listener of this.listeners) listener()
   }
 }

@@ -1,5 +1,5 @@
 import { createMidiParser, readSongDetails } from 'parser'
-import { MidiPlayer, outputOf, Part, SoundChoice } from 'player'
+import { MidiPlayer, outputOf, Part } from 'player'
 import {
   insertAfterAtRandom,
   moveAfter,
@@ -17,6 +17,7 @@ import {
   updateSong
 } from './songStorage'
 import { readFileName, SongTitle } from './songTitle'
+import { SoundChoice, SoundPicks } from './soundPicks'
 
 const LAST_SONG_ID = 'lastSongId'
 const SONG_ORDER = 'songOrder'
@@ -38,7 +39,10 @@ export class Playlist {
   onChange = () => {}
   private shuffledSongs: Song[] | null = null
 
-  constructor(private readonly player: MidiPlayer) {
+  constructor(
+    private readonly player: MidiPlayer,
+    private readonly soundPicks: SoundPicks
+  ) {
     player.addEventListener('ended', () => {
       if (this.repeat === 'one') void this.player.play()
       else void this.next()
@@ -110,10 +114,10 @@ export class Playlist {
   /** Without a sound, the channel plays like the rest of the song */
   async pickSound(channel: number, sound?: SoundChoice): Promise<void> {
     const channelSounds = {
-      ...this.player.currentStrategies().channelSounds,
+      ...this.soundPicks.channelPicks,
       [channel]: sound
     }
-    this.player.updateStrategies({ channelSounds })
+    this.soundPicks.pickForChannels(channelSounds)
 
     if (!this.current) return
     this.current.channelSounds = channelSounds
@@ -177,7 +181,10 @@ export class Playlist {
   }
 
   private async select(song: Song): Promise<void> {
-    await this.player.load(createMidiParser(song.file), song.channelSounds)
+    const midi = createMidiParser(song.file)
+    this.player.pause()
+    this.soundPicks.pickForChannels(song.channelSounds ?? {})
+    await this.player.load(midi)
     for (const [part, volume] of song.volumes) {
       this.player.setVolume(outputOf(this.player.outputs, part), volume)
     }

@@ -1,6 +1,7 @@
 import { SongDetails } from 'parser'
-import { ChannelSounds, Part } from 'player'
+import { Part } from 'player'
 import { readOldName, SongTitle } from './songTitle'
+import { ChannelPicks } from './soundPicks'
 
 export type NewSong = SongTitle & {
   fileName: string
@@ -10,7 +11,7 @@ export type NewSong = SongTitle & {
 export type Song = NewSong & {
   id: number
   addedAtMs: number
-  channelSounds?: ChannelSounds
+  channelSounds?: ChannelPicks
   volumes: Map<Part, number>
 }
 

@@ -5,12 +5,7 @@ import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './drums/drumGroups'
 import { Beat } from './songBeats'
 import { SongNote } from './songNotes'
-import {
-  ChannelSounds,
-  OwnSounds,
-  SoundChoice
-} from './sounds/sounds'
-import { SynthConfig } from './sounds/synth'
+import { Synth, SynthConfig } from './sounds/synth'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {
@@ -31,6 +26,12 @@ export type MidiPlayerEventMap = {
 export type MidiPlayerEventType = keyof MidiPlayerEventMap
 
 export type SoundStyle = 'chiptune' | 'rich'
+
+/** What it is like in each style */
+export type Sound = Record<SoundStyle, Synth>
+/** Channels without one play what the song asks for */
+export type ChannelSounds = { [channel: number]: Sound | undefined }
+
 export type ReverbAmount = 'off' | 'as written' | 'more'
 
 /** What a song's controllers change, each can be ignored on its own */
@@ -38,10 +39,7 @@ export type ControllerGroup = 'mix' | 'pedal' | 'vibrato'
 
 export type MidiPlayerStrategies = {
   style: SoundStyle
-  /** For every channel without a sound of its own */
-  playAs: SoundChoice
   channelSounds: ChannelSounds
-  ownSounds: OwnSounds
   reverb: ReverbAmount
   percussion: { type: 'enabled' } | { type: 'disabled' }
 } & Record<ControllerGroup, { type: 'enabled' } | { type: 'disabled' }>
@@ -53,14 +51,13 @@ export type MidiPlayer = {
   duration: () => number
   isPlaying(): boolean
   seek: (position: number) => void
-  load: (
-    midi: MidiParser,
-    channelSounds?: ChannelSounds
-  ) => Promise<MidiPlayer>
-  updateStrategies: (strategies: Partial<MidiPlayerStrategies>) => void
+  load: (midi: MidiParser) => Promise<MidiPlayer>
+  updateStrategies: (
+    strategies: Partial<Omit<MidiPlayerStrategies, 'channelSounds'>>
+  ) => void
   currentStrategies(): MidiPlayerStrategies
   /** Doesn't interrupt a song that plays none of the changed sounds */
-  updateOwnSounds: (ownSounds: OwnSounds) => void
+  setChannelSounds: (channelSounds: ChannelSounds) => void
   /** A few notes to hear what a sound is like */
   playSample: (synth: SynthConfig) => void
   outputs: Outputs

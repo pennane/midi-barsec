@@ -1,5 +1,5 @@
 import { MidiPlayer } from 'player'
-import { OwnSounds } from '../../ownSounds'
+import { SoundPicks } from '../../soundPicks'
 import { createSavedControl } from '../savedChoice'
 import { createExpressionControls } from './expression'
 import { UiStrategyControlDefinition } from './models'
@@ -10,7 +10,7 @@ import { styleStrategy } from './style'
 
 export function initStrategyControl(
   player: MidiPlayer,
-  ownSounds: OwnSounds
+  soundPicks: SoundPicks
 ): void {
   const defaults = player.currentStrategies()
 
@@ -27,7 +27,7 @@ export function initStrategyControl(
     .getElementById('sound-settings')!
     .append(
       createControl('style', styleStrategy),
-      createPlayAsControl(player, ownSounds),
+      createPlayAsControl(soundPicks),
       createControl('percussion', percussionStrategy),
       ...createExpressionControls(player),
       createControl('reverb', reverbStrategy)

@@ -1,14 +1,15 @@
-import { OwnSoundId, SOUNDS } from 'player'
 import { expect, test } from 'vitest'
+import { SOUNDS } from '../src/builtInSounds'
 import {
-  EditableSound,
   formatOwnSounds,
+  OwnSound,
+  OwnSoundId,
   parseOwnSounds,
   unusedName
 } from '../src/ownSounds'
 
 test('every built-in sound survives being saved as an own sound', () => {
-  const sounds = new Map<OwnSoundId, EditableSound>(
+  const sounds = new Map<OwnSoundId, OwnSound>(
     Object.entries(SOUNDS).map(([name, { rich }]) => [
       `own ${name}`,
       { name, synth: rich.config, original: SOUNDS.square.chiptune.config }

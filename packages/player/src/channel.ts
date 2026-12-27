@@ -7,7 +7,6 @@ import {
   SoundChannel,
   SoundStyle
 } from './models'
-import { synthOf } from './sounds/sounds'
 
 export const NO_PARAMETER = { msb: 127, lsb: 127 }
 
@@ -19,8 +18,8 @@ const instrumentHandler = (channelIndex: number) => {
   }
 
   return {
-    instrument: ({ strategies }: PlaybackContext) =>
-      synthOf(strategies, channelIndex) ?? programInstruments[strategies.style],
+    instrument: ({ strategies: { channelSounds, style } }: PlaybackContext) =>
+      (channelSounds[channelIndex] ?? programInstruments)[style],
     updateProgram: (programNumber: Spec.GeneralMidiInstrument.Instrument) => {
       programInstruments = instrumentsForProgramNumber(programNumber)
     }

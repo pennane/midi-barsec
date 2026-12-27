@@ -367,7 +367,7 @@ const createPeriodicWave = (
     new Float32Array([0, ...harmonicLevels])
   )
 
-/** Keeps its config, so that own sounds can start from it */
+/** Keeps its config, so that other sounds can start from it */
 export type Synth = Instrument & { config: SynthConfig }
 
 export const SOLO: readonly Player[] = [{ cents: 0, delaySeconds: 0 }]

@@ -1,5 +1,6 @@
-import { SOUNDS, SynthConfig } from 'player'
+import { SynthConfig } from 'player'
 import { expect, test } from 'vitest'
+import { SOUNDS } from '../src/builtInSounds'
 import {
   addWave,
   extraWaveSettings,

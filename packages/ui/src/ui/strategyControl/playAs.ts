@@ -1,35 +1,31 @@
-import { isOwnSoundId, isSoundName, MidiPlayer, songSoundOf } from 'player'
-import { OwnSounds } from '../../ownSounds'
+import { isSoundName } from '../../builtInSounds'
+import { isOwnSoundId } from '../../ownSounds'
+import { SoundPicks } from '../../soundPicks'
 import { createSoundOptions } from '../soundMenu'
 import { createRow } from './lib'
 
 const PLAY_AS = 'playAs-strategy'
 const AS_WRITTEN = 'as written'
 
-export const createPlayAsControl = (
-  player: MidiPlayer,
-  ownSounds: OwnSounds
-): HTMLElement => {
+export const createPlayAsControl = (soundPicks: SoundPicks): HTMLElement => {
   const select = document.createElement('select')
 
-  const pick = (sound: string) => {
-    const playAs =
+  const pick = (sound: string) =>
+    soundPicks.pickForSong(
       isSoundName(sound) || isOwnSoundId(sound) ? sound : AS_WRITTEN
-    player.updateStrategies({ playAs })
-  }
+    )
 
   const update = () => {
-    const strategies = player.currentStrategies()
     select.replaceChildren(
       new Option(AS_WRITTEN),
-      ...createSoundOptions(strategies)
+      ...createSoundOptions(soundPicks.ownSounds)
     )
-    select.value = songSoundOf(strategies)
+    select.value = soundPicks.songSound()
   }
 
   pick(localStorage.getItem(PLAY_AS) ?? AS_WRITTEN)
   update()
-  ownSounds.onChange(update)
+  soundPicks.ownSounds.onChange(update)
   select.addEventListener('change', () => {
     localStorage.setItem(PLAY_AS, select.value)
     pick(select.value)

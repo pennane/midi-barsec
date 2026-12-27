@@ -1,5 +1,6 @@
 import { Spec } from 'parser'
 import { expect, test } from 'vitest'
+import { plainSound, synthsForProgramNumber } from '../src'
 import { processEvent } from '../src/processors/eventProcessors'
 import {
   createTestContext,
@@ -25,10 +26,10 @@ test('changing the sound style affects the next notes', () => {
   expect(rich.type).toBe('sawtooth')
 })
 
-test('a sound picked for the whole song also follows the style', () => {
+test('a sound picked for a channel also follows the style', () => {
   const { ctx, oscillators } = createTestContext()
   processEvent(ctx, programChange(Flute))
-  ctx.strategies.playAs = 'bass'
+  ctx.strategies.channelSounds = { 0: synthsForProgramNumber(AcousticBass) }
 
   processEvent(ctx, noteOn(40))
   ctx.strategies.style = 'rich'
@@ -39,11 +40,13 @@ test('a sound picked for the whole song also follows the style', () => {
   expect(rich.type).toBe('sawtooth')
 })
 
-test('a sound picked for one channel wins over the one for the whole song', () => {
+test('channels without a picked sound play what the song asks for', () => {
   const { ctx, oscillators } = createTestContext()
   processEvent(ctx, programChange(Flute))
-  ctx.strategies.playAs = 'square'
-  ctx.strategies.channelSounds = { 0: 'as written', 1: 'sine' }
+  ctx.strategies.channelSounds = {
+    1: plainSound('sine'),
+    2: plainSound('square')
+  }
 
   for (const channel of [0, 1, 2]) processEvent(ctx, noteOn(60, channel))
 
@@ -59,7 +62,7 @@ test('a new sound is heard at once, not after the queued notes', async () => {
   await player.play()
   const [queued] = oscillators
 
-  player.updateStrategies({ playAs: 'square' })
+  player.setChannelSounds({ 0: plainSound('square') })
 
   const replacement = oscillators.at(-1)!
   expect(loudnessOf(queued)).toBe(0)

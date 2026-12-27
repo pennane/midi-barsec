@@ -1,5 +1,11 @@
+import { Spec } from 'parser'
 import { expect, test } from 'vitest'
-import { oneWave, OwnSound, OwnSounds, SOUNDS } from '../src'
+import {
+  createSound,
+  oneWave,
+  plainSound,
+  synthsForProgramNumber
+} from '../src'
 import { processEvent } from '../src/processors/eventProcessors'
 import {
   bendFullyUp,
@@ -12,50 +18,32 @@ import {
   noteOn
 } from './helpers'
 
-const withWave = (type: 'triangle' | 'sawtooth'): OwnSound => ({
-  name: type,
-  synth: { ...SOUNDS.square.chiptune.config, waves: oneWave(type) }
-})
+const plain = plainSound('square').chiptune.config
 const waves = (oscillators: unknown[]) =>
   (oscillators as OscillatorNode[]).map(({ type }) => type)
-
-test('own sounds can be picked, and play as the song once removed', () => {
-  const { ctx, oscillators } = createTestContext()
-  ctx.strategies.ownSounds = new Map([
-    ['own a', withWave('triangle')],
-    ['own b', withWave('sawtooth')]
-  ])
-  ctx.strategies.playAs = 'own a'
-  ctx.strategies.channelSounds = { 1: 'own b', 2: 'own removed' }
-
-  for (const channel of [0, 1, 2]) processEvent(ctx, noteOn(60, channel))
-  expect(waves(oscillators)).toEqual(['triangle', 'sawtooth', 'triangle'])
-})
 
 test('only changes to a sound in use interrupt the song', async () => {
   const { player, oscillators } = await createTestPlayer(
     [500, noteOn(40)],
     [500, endOfTrack()]
   )
-  const triangle = withWave('triangle')
-  const before: OwnSounds = new Map([['own a', triangle]])
-  player.updateOwnSounds(before)
-  player.updateStrategies({ playAs: 'own a' })
+  const triangle = plainSound('triangle')
+  player.setChannelSounds({ 0: triangle })
   await player.play()
   expect(oscillators).toHaveLength(1)
 
-  player.updateOwnSounds(new Map([...before, ['own b', withWave('sawtooth')]]))
-  player.updateOwnSounds(new Map([['own a', { ...triangle, name: 'renamed' }]]))
+  player.setChannelSounds({ 0: triangle, 1: plainSound('sawtooth') })
+  player.setChannelSounds({ 0: createSound(triangle.chiptune.config) })
   expect(oscillators).toHaveLength(1)
 
-  player.updateOwnSounds(new Map([['own a', withWave('sawtooth')]]))
+  player.setChannelSounds({ 0: plainSound('sawtooth') })
   expect(waves(oscillators)).toEqual(['triangle', 'sawtooth'])
 })
 
 test('a second wave keeps its level, and its distance when bent', () => {
   const { ctx, oscillators } = createTestContext()
   const synth = {
-    ...SOUNDS.square.chiptune.config,
+    ...plain,
     waves: [
       ...oneWave('square'),
       {
@@ -66,8 +54,7 @@ test('a second wave keeps its level, and its distance when bent', () => {
       }
     ]
   }
-  ctx.strategies.ownSounds = new Map([['own a', { name: 'a', synth }]])
-  ctx.strategies.playAs = 'own a'
+  ctx.strategies.channelSounds = { 0: createSound(synth) }
 
   processEvent(ctx, noteOn(60))
   processEvent(ctx, bendFullyUp())
@@ -93,11 +80,10 @@ test('a wave with its own envelope fades while the others are held', () => {
     }
   } as const
   const synth = {
-    ...SOUNDS.square.chiptune.config,
+    ...plain,
     waves: [square, { ...square, envelope: { type: 'own' as const, envelope } }]
   }
-  ctx.strategies.ownSounds = new Map([['own a', { name: 'a', synth }]])
-  ctx.strategies.playAs = 'own a'
+  ctx.strategies.channelSounds = { 0: createSound(synth) }
 
   processEvent(ctx, noteOn(60))
 
@@ -109,7 +95,8 @@ test('a wave with its own envelope fades while the others are held', () => {
 
 test('vibrato and breath stop with the note', () => {
   const { ctx, oscillators, noises } = createTestContext()
-  ctx.strategies.playAs = 'flute'
+  const { Flute } = Spec.GeneralMidiInstrument.Instrument
+  ctx.strategies.channelSounds = { 0: synthsForProgramNumber(Flute) }
   ctx.strategies.style = 'rich'
 
   processEvent(ctx, noteOn(72))

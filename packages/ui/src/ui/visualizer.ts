@@ -1,6 +1,6 @@
 import { DRUM_GROUPS, MidiPlayer, Output, Part, UsedOutputs } from 'player'
-import { OwnSounds } from '../ownSounds'
 import { Playlist } from '../playlist'
+import { SoundPicks } from '../soundPicks'
 import { Area, layOutGrid } from './gridLayout'
 import { PALETTES } from './palettes'
 import { createPartButtons } from './partButtons'
@@ -179,7 +179,7 @@ const drawGrid = (instruments: PaintedWave[], drums: PaintedWave[]) => {
 export const initVisualizer = (
   player: MidiPlayer,
   playlist: Playlist,
-  ownSounds: OwnSounds,
+  soundPicks: SoundPicks,
   soundEditor: SoundEditor,
   analyser: AnalyserNode
 ) => {
@@ -251,7 +251,7 @@ export const initVisualizer = (
   const partButtons = createPartButtons(
     player,
     playlist,
-    ownSounds,
+    soundPicks,
     soundEditor
   )
   let shownOutputs: UsedOutputs | undefined

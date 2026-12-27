@@ -1,5 +1,6 @@
 import { Spec } from 'parser'
-import { Instrument, SoundStyle } from '../models'
+import { Instrument, Sound, SoundStyle } from '../models'
+import { UsedChannel } from '../outputs'
 import { richSynthForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
 import {
@@ -39,6 +40,17 @@ const createPlainSynth = (wave: WaveShape) =>
     },
     gainMultiplier: 1
   })
+
+const inEveryStyle = (synth: Synth): Sound => ({
+  chiptune: synth,
+  rich: synth
+})
+
+export const createSound = (config: SynthConfig): Sound =>
+  inEveryStyle(createSynth(config))
+
+export const plainSound = (wave: WaveShape): Sound =>
+  inEveryStyle(createPlainSynth(wave))
 
 export const instruments = {
   basic: {
@@ -268,7 +280,7 @@ const chiptuneSynthForProgramNumber = (
 
 export const synthsForProgramNumber = (
   programNumber: number
-): Record<SoundStyle, Synth> => {
+): Sound => {
   const chiptune = chiptuneSynthForProgramNumber(programNumber)
   const rich = richSynthForProgramNumber(programNumber) ?? chiptune
   return { chiptune, rich }
@@ -281,4 +293,10 @@ export const instrumentsForProgramNumber = (
   return noise
     ? { chiptune: noise, rich: noise }
     : synthsForProgramNumber(programNumber)
+}
+
+/** What the song asks for, or `null` for noises, which are no synths */
+export const writtenSoundOf = ({ program }: UsedChannel): Sound | null => {
+  if (program === undefined) return inEveryStyle(instruments.basic.default())
+  return noiseEffects.has(program) ? null : synthsForProgramNumber(program)
 }

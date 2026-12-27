@@ -1,17 +1,14 @@
 import {
-  isOwnSoundId,
-  isSoundName,
   MidiPlayer,
   outputOf,
   Part,
-  songSoundOf,
-  soundOf,
-  synthConfigOf,
   UsedChannel,
   UsedOutputs
 } from 'player'
-import { OwnSounds } from '../ownSounds'
+import { isSoundName } from '../builtInSounds'
+import { isOwnSoundId } from '../ownSounds'
 import { Playlist } from '../playlist'
+import { SoundPicks } from '../soundPicks'
 import { layOutGrid } from './gridLayout'
 import { heardAfterClick } from './heardParts'
 import { channelName, DRUM_NAMES } from './partNames'
@@ -26,12 +23,12 @@ const asPercentage = (share: number): string => `${share * 100}%`
 
 /** The name of a channel, which opens a menu for changing its sound */
 const createSoundPicker = (
-  player: MidiPlayer,
   playlist: Playlist,
-  ownSounds: OwnSounds,
+  soundPicks: SoundPicks,
   soundEditor: SoundEditor,
   used: UsedChannel
 ) => {
+  const { ownSounds } = soundPicks
   const name = document.createElement('span')
   const select = document.createElement('select')
   select.ariaLabel = `Instrument of channel ${used.channel + 1}`
@@ -43,17 +40,16 @@ const createSoundPicker = (
 
   /** Built-in sounds are copied first, only for this channel */
   const editSound = async () => {
-    const strategies = player.currentStrategies()
-    const sound = soundOf(strategies, used.channel)
+    const sound = soundPicks.soundOf(used.channel)
     if (isOwnSoundId(sound)) {
       soundEditor.open(sound, () => {})
       return
     }
 
-    const synth = synthConfigOf(strategies, used)
+    const synth = soundPicks.synthOf(used)
     if (!synth) return
     const song = playlist.current
-    const picked = strategies.channelSounds[used.channel]
+    const picked = soundPicks.channelPicks[used.channel]
     const id = ownSounds.add(`my ${name.textContent}`, synth)
     await playlist.pickSound(used.channel, id)
     soundEditor.open(id, () => {
@@ -79,30 +75,29 @@ const createSoundPicker = (
   })
 
   const update = () => {
-    const strategies = player.currentStrategies()
-    const songSound = songSoundOf(strategies)
+    const songSound = soundPicks.songSound()
     const writtenName = channelName(used)
-    const sound = soundOf(strategies, used.channel)
+    const sound = soundPicks.soundOf(used.channel)
     name.textContent =
-      sound === 'as written' ? writtenName : soundName(strategies, sound)
+      sound === 'as written' ? writtenName : soundName(ownSounds, sound)
 
     const asWritten = `as written (${writtenName})`
     const edit = new Option('edit this sound…', EDIT)
-    edit.disabled = synthConfigOf(strategies, used) === null
+    edit.disabled = soundPicks.synthOf(used) === null
     select.replaceChildren(
       edit,
       ...(songSound === 'as written'
         ? [new Option(asWritten, SAME_AS_SONG)]
         : [
             new Option(
-              `same as the song (${soundName(strategies, songSound)})`,
+              `same as the song (${soundName(ownSounds, songSound)})`,
               SAME_AS_SONG
             ),
             new Option(asWritten, 'as written')
           ]),
-      ...createSoundOptions(strategies)
+      ...createSoundOptions(ownSounds)
     )
-    select.value = strategies.channelSounds[used.channel] ?? SAME_AS_SONG
+    select.value = soundPicks.channelPicks[used.channel] ?? SAME_AS_SONG
     if (select.selectedIndex === -1) select.value = SAME_AS_SONG
   }
 
@@ -153,7 +148,7 @@ const createVolumeSlider = (
 export const createPartButtons = (
   player: MidiPlayer,
   playlist: Playlist,
-  ownSounds: OwnSounds,
+  soundPicks: SoundPicks,
   soundEditor: SoundEditor
 ) => {
   const element = document.createElement('div')
@@ -162,7 +157,7 @@ export const createPartButtons = (
 
   const showOutputs = ({ channels, drums }: UsedOutputs) => {
     const pickers = channels.map((used) =>
-      createSoundPicker(player, playlist, ownSounds, soundEditor, used)
+      createSoundPicker(playlist, soundPicks, soundEditor, used)
     )
     const names = [
       ...pickers.map(({ label }) => label),

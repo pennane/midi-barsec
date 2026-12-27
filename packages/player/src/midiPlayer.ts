@@ -11,6 +11,7 @@ import {
   stopPlayback
 } from './playback'
 import {
+  ChannelSounds,
   MidiPlayer,
   MidiPlayerEventMap,
   MidiPlayerStrategies,
@@ -19,7 +20,6 @@ import {
 import { createOutputs, Output, Outputs } from './outputs'
 import { createReverb, Reverb } from './reverb'
 import { createSampler } from './sample'
-import { ChannelSounds, OwnSounds, synthOf } from './sounds/sounds'
 import { SynthConfig } from './sounds/synth'
 
 function createInitialState(): PlayerState {
@@ -37,9 +37,7 @@ function createInitialState(): PlayerState {
 
 const defaultStrategies: MidiPlayerStrategies = {
   style: 'chiptune',
-  playAs: 'as written',
   channelSounds: {},
-  ownSounds: new Map(),
   reverb: 'as written',
   percussion: { type: 'enabled' },
   mix: { type: 'enabled' },
@@ -193,16 +191,19 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.emitProgress()
   }
 
-  private pickedSynths() {
-    return this.state.usedOutputs.channels.map(({ channel }) =>
-      synthOf(this.strategies, channel)
+  private pickedSynthConfigs() {
+    const { channelSounds, style } = this.strategies
+    return this.state.usedOutputs.channels.map(
+      ({ channel }) => channelSounds[channel]?.[style].config
     )
   }
 
-  updateOwnSounds(ownSounds: OwnSounds) {
-    const before = this.pickedSynths()
-    this.strategies = { ...this.strategies, ownSounds }
-    const isHeard = this.pickedSynths().some((synth, i) => synth !== before[i])
+  setChannelSounds(channelSounds: ChannelSounds) {
+    const before = this.pickedSynthConfigs()
+    this.strategies = { ...this.strategies, channelSounds }
+    const isHeard = this.pickedSynthConfigs().some(
+      (config, i) => config !== before[i]
+    )
     if (isHeard && this.state.isPlaying) this.seek(this.position().position)
   }
 
@@ -211,7 +212,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.sampler(synth)
   }
 
-  updateStrategies(strategies: Partial<MidiPlayerStrategies>) {
+  updateStrategies(
+    strategies: Partial<Omit<MidiPlayerStrategies, 'channelSounds'>>
+  ) {
     const prev = this.strategies
     const curr = strategies
     this.strategies = { ...prev, ...curr }
@@ -299,9 +302,8 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.emitProgress()
   }
 
-  async load(midi: MidiParser, channelSounds: ChannelSounds = {}) {
+  async load(midi: MidiParser) {
     this.pause()
-    this.updateStrategies({ channelSounds })
     this.resetOutputs()
     this.state = loadMidi(this.state, midi)
     this.emitProgress()

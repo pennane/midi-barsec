@@ -1,15 +1,12 @@
-import {
-  isOwnSoundId,
-  MidiPlayerStrategies,
-  SoundChoice,
-  SOUNDS
-} from 'player'
+import { SOUNDS } from '../builtInSounds'
+import { isOwnSoundId, OwnSounds } from '../ownSounds'
+import { SoundChoice } from '../soundPicks'
 
 export const soundName = (
-  { ownSounds }: MidiPlayerStrategies,
+  { sounds }: OwnSounds,
   sound: SoundChoice
 ): string =>
-  isOwnSoundId(sound) ? (ownSounds.get(sound)?.name ?? sound) : sound
+  isOwnSoundId(sound) ? (sounds.get(sound)?.name ?? sound) : sound
 
 const createGroup = (label: string, options: HTMLOptionElement[]) => {
   const group = document.createElement('optgroup')
@@ -19,12 +16,10 @@ const createGroup = (label: string, options: HTMLOptionElement[]) => {
 }
 
 /** Everything a song or a channel can be played with, own sounds first */
-export const createSoundOptions = ({
-  ownSounds
-}: MidiPlayerStrategies): HTMLElement[] => {
+export const createSoundOptions = ({ sounds }: OwnSounds): HTMLElement[] => {
   const builtIn = Object.keys(SOUNDS).map((sound) => new Option(sound))
-  if (ownSounds.size === 0) return builtIn
+  if (sounds.size === 0) return builtIn
 
-  const own = [...ownSounds].map(([id, { name }]) => new Option(name, id))
+  const own = [...sounds].map(([id, { name }]) => new Option(name, id))
   return [createGroup('own', own), createGroup('built in', builtIn)]
 }

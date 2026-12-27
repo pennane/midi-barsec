@@ -361,6 +361,10 @@ li:focus-within > .song-actions {
   opacity: 0.6;
 }
 
+.setting.nested > span:first-child {
+  padding-left: 0.75rem;
+}
+
 .setting select {
   max-width: 10rem;
   /* Every browser but Firefox indents the text of a select */

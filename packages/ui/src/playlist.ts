@@ -57,7 +57,7 @@ export class Playlist {
   ) {
     player.addEventListener('ended', () => {
       if (this.repeat === 'one') void this.player.play()
-      else void this.next()
+      else if (this.neighbor(1)) void this.next()
     })
   }
 
@@ -239,9 +239,15 @@ export class Playlist {
     await this.player.play()
   }
 
+  /** Skipping the last song ends it */
   async next(): Promise<void> {
     const song = this.neighbor(1)
-    if (song) await this.play(song)
+    if (song) {
+      await this.play(song)
+    } else {
+      this.player.pause()
+      this.player.seek(0)
+    }
   }
 
   async previous(): Promise<void> {

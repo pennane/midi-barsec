@@ -35,7 +35,7 @@ async function addFiles(playlist: Playlist, files: File[]): Promise<void> {
 
 function render(playlist: Playlist): void {
   renderSongList(playlist)
-  nextButton.disabled = !playlist.neighbor(1)
+  nextButton.disabled = !playlist.current
   currentTitle.textContent = playlist.current?.title ?? ''
   currentArtist.textContent = playlist.current?.artist ?? ''
 }

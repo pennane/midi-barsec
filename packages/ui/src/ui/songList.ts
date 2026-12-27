@@ -30,7 +30,11 @@ function createAction(name: string, song: Song, act: () => void): HTMLElement {
   return button
 }
 
-function createSongRow(playlist: Playlist, song: Song): HTMLElement {
+function createSongRow(
+  playlist: Playlist,
+  song: Song,
+  play: () => Promise<void>
+): HTMLElement {
   const title = createText('song-title', song.title)
   title.title = song.fileName
 
@@ -42,7 +46,7 @@ function createSongRow(playlist: Playlist, song: Song): HTMLElement {
     createText('song-channels', String(song.details.channelCount)),
     createText('song-time', formatTime(song.details.durationSeconds))
   )
-  playButton.addEventListener('click', () => void playlist.pick(song))
+  playButton.addEventListener('click', () => void play())
 
   const actions = document.createElement('div')
   actions.className = 'song-actions'
@@ -78,7 +82,9 @@ export function renderSongList(playlist: Playlist): void {
 
   renderColumnHeadings(playlist)
   songList.replaceChildren(
-    ...found.map((song) => createSongRow(playlist, song))
+    ...found.map((song) =>
+      createSongRow(playlist, song, () => playlist.playFrom(found, song))
+    )
   )
   if (found.length === 0) songList.textContent = 'nothing found'
 }

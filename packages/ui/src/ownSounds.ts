@@ -1,15 +1,34 @@
-import { MidiPlayer, OwnSound, OwnSoundId, SynthConfig } from 'player'
+import {
+  MidiPlayer,
+  oneWave,
+  OwnSound,
+  OwnSoundId,
+  SynthConfig,
+  WaveShape
+} from 'player'
 
 const OWN_SOUNDS = 'ownSounds'
+
+type SynthWithOneWave = Omit<SynthConfig, 'waves'> & { wave: WaveShape }
+/** Sounds stay as they were saved until one of them changes */
+type SavedSound = { name: string; synth: SynthConfig | SynthWithOneWave }
+
+const upgradeSynth = (synth: SavedSound['synth']): SynthConfig => {
+  if ('waves' in synth) return synth
+  const { wave, ...rest } = synth
+  return { ...rest, waves: oneWave(wave) }
+}
 
 /** JSON has no Infinity and saves it as null, which no other setting uses */
 export const parseOwnSounds = (
   saved: string | null
 ): Map<OwnSoundId, OwnSound> =>
   new Map(
-    JSON.parse(saved ?? '[]', (_, value: unknown) =>
-      value === null ? Infinity : value
-    ) as [OwnSoundId, OwnSound][]
+    (
+      JSON.parse(saved ?? '[]', (_, value: unknown) =>
+        value === null ? Infinity : value
+      ) as [OwnSoundId, SavedSound][]
+    ).map(([id, { name, synth }]) => [id, { name, synth: upgradeSynth(synth) }])
   )
 
 export const formatOwnSounds = (

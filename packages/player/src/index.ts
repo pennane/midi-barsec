@@ -29,5 +29,6 @@ export type {
   SoundChoice,
   SoundName
 } from './sounds/sounds'
-export type { SynthConfig } from './sounds/synth'
+export { oneWave } from './sounds/synth'
+export type { SynthConfig, Wave, WaveShape } from './sounds/synth'
 export * from './typeGuards'

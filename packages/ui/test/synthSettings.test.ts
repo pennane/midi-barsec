@@ -2,10 +2,17 @@ import { SOUNDS, SynthConfig } from 'player'
 import { expect, test } from 'vitest'
 import { SYNTH_SETTINGS } from '../src/synthSettings'
 
-const synths = Object.values(SOUNDS).flatMap(({ chiptune, rich }) => [
+const builtIn = Object.values(SOUNDS).flatMap(({ chiptune, rich }) => [
   chiptune.config,
   rich.config
 ])
+const synths = [
+  ...builtIn,
+  ...builtIn.map((synth) => ({
+    ...synth,
+    waves: [...synth.waves, { shape: 'sine' as const, semitones: 7, level: 1 }]
+  }))
+]
 
 /** Like dragging a slider, or picking an option */
 const change = (synth: SynthConfig, label: string, value: number | string) => {
@@ -15,7 +22,7 @@ const change = (synth: SynthConfig, label: string, value: number | string) => {
     : setting.write(synth, value as string)
 }
 
-test('every built-in sound can be shown by the settings', () => {
+test('every sound can be shown by the settings', () => {
   for (const synth of synths) {
     for (const setting of SYNTH_SETTINGS) {
       if (setting.type === 'choice') {

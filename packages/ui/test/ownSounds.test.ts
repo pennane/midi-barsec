@@ -17,3 +17,12 @@ test('own sounds started from the same sound get different names', () => {
   expect(unusedName('my bass', [])).toBe('my bass')
   expect(unusedName('my bass', ['my bass', 'my bass 2'])).toBe('my bass 3')
 })
+
+test('sounds saved with a single wave still open', () => {
+  const { waves, ...synth } = SOUNDS.square.chiptune.config
+  const saved = [['own a', { name: 'a', synth: { ...synth, wave: 'square' } }]]
+  expect(parseOwnSounds(JSON.stringify(saved)).get('own a')).toEqual({
+    name: 'a',
+    synth: { ...synth, waves }
+  })
+})

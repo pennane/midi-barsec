@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { createSynth, SOLO, Synth } from './synth'
+import { createSynth, oneWave, SOLO, Synth } from './synth'
 
 const {
   AcousticGrandPiano,
@@ -49,10 +49,10 @@ const SAXES: number[] = [SopranoSax, AltoSax, TenorSax, BaritoneSax]
 const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
 
 const acousticPiano = createSynth({
-  wave: [
+  waves: oneWave([
     1, 0.75, 0.5, 0.42, 0.3, 0.24, 0.09, 0.05, 0.11, 0.1, 0.08, 0.07, 0.05,
     0.03, 0.03, 0.04, 0.035, 0.03, 0.025, 0.02, 0.018, 0.016, 0.014, 0.012, 0.01
-  ],
+  ]),
   players: SOLO,
   filter: {
     type: 'closing',
@@ -72,7 +72,7 @@ const acousticPiano = createSynth({
 })
 
 const electricPiano = createSynth({
-  wave: [1, 0.22, 0.32, 0.06, 0.12, 0.03, 0.05, 0.02, 0.03],
+  waves: oneWave([1, 0.22, 0.32, 0.06, 0.12, 0.03, 0.05, 0.02, 0.03]),
   players: SOLO,
   filter: {
     type: 'closing',
@@ -92,7 +92,7 @@ const electricPiano = createSynth({
 })
 
 const guitar = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
     type: 'closing',
@@ -117,7 +117,7 @@ const guitar = createSynth({
 })
 
 const overdrivenGuitar = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: { type: 'open' },
   output: {
@@ -134,7 +134,7 @@ const overdrivenGuitar = createSynth({
 })
 
 const distortionGuitar = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: { type: 'open' },
   output: {
@@ -151,7 +151,7 @@ const distortionGuitar = createSynth({
 })
 
 const bass = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
     type: 'closing',
@@ -171,7 +171,7 @@ const bass = createSynth({
 })
 
 const stringSection = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: [
     { cents: -9, delaySeconds: 0 },
     { cents: 0, delaySeconds: 0.003 },
@@ -189,7 +189,7 @@ const stringSection = createSynth({
 })
 
 const choir = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: [
     { cents: -11, delaySeconds: 0 },
     { cents: 0, delaySeconds: 0.004 },
@@ -215,7 +215,7 @@ const choir = createSynth({
 })
 
 const sax = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
     type: 'body',
@@ -236,7 +236,7 @@ const sax = createSynth({
 })
 
 const trumpet = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: SOLO,
   filter: {
     type: 'opening',
@@ -257,7 +257,7 @@ const trumpet = createSynth({
 })
 
 const brassSection = createSynth({
-  wave: 'sawtooth',
+  waves: oneWave('sawtooth'),
   players: [
     { cents: -7, delaySeconds: 0 },
     { cents: 0, delaySeconds: 0.003 },

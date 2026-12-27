@@ -14,6 +14,15 @@ type BasicWave = Exclude<OscillatorType, 'custom'>
 /** Levels of the note's own pitch and the harmonics above it, in order */
 type HarmonicLevels = readonly number[]
 
+export type WaveShape = BasicWave | HarmonicLevels
+
+/** `semitones` is how far it is from the played note */
+export type Wave = { shape: WaveShape; semitones: number; level: number }
+
+export const oneWave = (shape: WaveShape): readonly Wave[] => [
+  { shape, semitones: 0, level: 1 }
+]
+
 /** What a held note does after the decay */
 type Sustain =
   | { type: 'hold'; level: number }
@@ -82,7 +91,8 @@ type BodyFilter = {
 type Player = { cents: number; delaySeconds: number }
 
 export type SynthConfig = {
-  wave: BasicWave | HarmonicLevels
+  /** Each player plays all of them */
+  waves: readonly Wave[]
   players: readonly Player[]
   filter:
     | { type: 'open' }
@@ -223,6 +233,18 @@ const connectFilter = (
   return createMovingFilter(ctx, output, startHz, endHz, filter.closeSeconds)
 }
 
+const connectLevel = (
+  { audioContext, scheduledTime }: SoundContext,
+  output: AudioNode,
+  level: number
+): AudioNode => {
+  if (level === 1) return output
+  const gain = audioContext.createGain()
+  gain.gain.setValueAtTime(level, scheduledTime)
+  gain.connect(output)
+  return gain
+}
+
 const createPeriodicWave = (
   audioContext: AudioContext,
   harmonicLevels: HarmonicLevels
@@ -237,21 +259,25 @@ export type Synth = Instrument & { config: SynthConfig }
 
 export const SOLO: readonly Player[] = [{ cents: 0, delaySeconds: 0 }]
 
-export const createSynth = (config: SynthConfig): Synth => {
-  const { wave, players, filter, output, envelope, gainMultiplier } = config
-  const { attack, decay, sustain, release } = envelope
+const createWaveSetter = (shape: WaveShape) => {
   const periodicWaves = new WeakMap<AudioContext, PeriodicWave>()
 
-  const setWave = (audioContext: AudioContext, oscillator: OscillatorNode) => {
-    if (typeof wave === 'string') {
-      oscillator.type = wave
+  return (audioContext: AudioContext, oscillator: OscillatorNode) => {
+    if (typeof shape === 'string') {
+      oscillator.type = shape
       return
     }
     const periodicWave =
-      periodicWaves.get(audioContext) ?? createPeriodicWave(audioContext, wave)
+      periodicWaves.get(audioContext) ?? createPeriodicWave(audioContext, shape)
     periodicWaves.set(audioContext, periodicWave)
     oscillator.setPeriodicWave(periodicWave)
   }
+}
+
+export const createSynth = (config: SynthConfig): Synth => {
+  const { waves, players, filter, output, envelope, gainMultiplier } = config
+  const { attack, decay, sustain, release } = envelope
+  const waveSetters = waves.map(({ shape }) => createWaveSetter(shape))
 
   return {
     config,
@@ -294,19 +320,27 @@ export const createSynth = (config: SynthConfig): Synth => {
 
       const input = connectFilter(ctx, gain, filter, baseFrequency, velocity)
 
-      const oscillators = players.map(({ cents, delaySeconds }) => {
-        const oscillator = ctx.audioContext.createOscillator()
-        setWave(ctx.audioContext, oscillator)
-        oscillator.frequency.setValueAtTime(
-          baseFrequency * bendMultiplier(channel),
-          ctx.scheduledTime
-        )
-        oscillator.detune.setValueAtTime(cents, ctx.scheduledTime)
+      const oscillators = waves.flatMap(({ semitones, level }, i) => {
+        const waveInput = connectLevel(ctx, input, level)
 
-        channel.vibratoCents.connect(oscillator.detune)
-        oscillator.connect(input)
-        oscillator.start(ctx.scheduledTime + delaySeconds)
-        return oscillator
+        return players.map(({ cents, delaySeconds }) => {
+          const oscillator = ctx.audioContext.createOscillator()
+          waveSetters[i](ctx.audioContext, oscillator)
+          oscillator.frequency.setValueAtTime(
+            baseFrequency * bendMultiplier(channel),
+            ctx.scheduledTime
+          )
+          // Not in the frequency, which pitch bends replace
+          oscillator.detune.setValueAtTime(
+            semitones * 100 + cents,
+            ctx.scheduledTime
+          )
+
+          channel.vibratoCents.connect(oscillator.detune)
+          oscillator.connect(waveInput)
+          oscillator.start(ctx.scheduledTime + delaySeconds)
+          return oscillator
+        })
       })
 
       const note: Note = {

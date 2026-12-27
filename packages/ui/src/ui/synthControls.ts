@@ -12,18 +12,35 @@ type SynthControl = {
 const idOf = (label: string): string =>
   `synth-${label.toLowerCase().replace(/ /g, '-')}`
 
-/** Every step is as much longer, brighter or louder as the one before */
+/** Growing: every step is as much longer, brighter or louder as the last */
+const createScale = ({ scale, min, max }: SliderSetting) =>
+  scale === 'even'
+    ? {
+        firstStep: min,
+        lastStep: max,
+        toStep: (value: number) => value,
+        toValue: (step: number) => step
+      }
+    : {
+        firstStep: 0,
+        lastStep: SLIDER_STEPS,
+        toStep: (value: number) =>
+          (Math.log(Math.max(value, min) / min) / Math.log(max / min)) *
+          SLIDER_STEPS,
+        toValue: (step: number) => min * (max / min) ** (step / SLIDER_STEPS)
+      }
+
 const createSliderControl = (
-  { label, min, max, format, read, write }: SliderSetting,
+  setting: SliderSetting,
   change: (edit: (synth: SynthConfig) => SynthConfig) => void
 ): SynthControl => {
-  const toStep = (value: number) =>
-    (Math.log(value / min) / Math.log(max / min)) * SLIDER_STEPS
-  const toValue = (step: number) => min * (max / min) ** (step / SLIDER_STEPS)
+  const { label, format, read, write } = setting
+  const { firstStep, lastStep, toStep, toValue } = createScale(setting)
 
   const slider = document.createElement('input')
   slider.type = 'range'
-  slider.max = String(SLIDER_STEPS)
+  slider.min = String(firstStep)
+  slider.max = String(lastStep)
   const text = document.createElement('span')
   text.className = 'slider-value'
 
@@ -42,7 +59,7 @@ const createSliderControl = (
     show: (synth) => {
       const value = read(synth)
       slider.disabled = value === null
-      slider.value = String(value === null ? 0 : toStep(Math.max(value, min)))
+      slider.value = String(value === null ? firstStep : toStep(value))
       text.textContent = value === null ? '' : format(value)
     }
   }

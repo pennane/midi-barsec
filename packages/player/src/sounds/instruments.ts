@@ -2,20 +2,31 @@ import { Spec } from 'parser'
 import { Instrument, SoundStyle } from '../models'
 import { richSynthForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
-import { createSynth, SOLO, Synth, SynthConfig } from './synth'
+import {
+  createSynth,
+  oneWave,
+  SOLO,
+  Synth,
+  SynthConfig,
+  WaveShape
+} from './synth'
 
-const createChiptuneSynth = (
-  config: Pick<SynthConfig, 'wave' | 'envelope' | 'gainMultiplier'>
-): Synth =>
+const createChiptuneSynth = ({
+  wave,
+  ...config
+}: Pick<SynthConfig, 'envelope' | 'gainMultiplier'> & {
+  wave: WaveShape
+}): Synth =>
   createSynth({
     ...config,
+    waves: oneWave(wave),
     players: SOLO,
     filter: { type: 'open' },
     output: { type: 'clean' }
   })
 
 /** Attack and release are just long enough not to click */
-const createPlainSynth = (wave: SynthConfig['wave']) =>
+const createPlainSynth = (wave: WaveShape) =>
   createChiptuneSynth({
     wave,
     envelope: {

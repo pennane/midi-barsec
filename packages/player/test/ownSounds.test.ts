@@ -1,16 +1,18 @@
 import { expect, test } from 'vitest'
-import { OwnSound, OwnSounds, SOUNDS } from '../src'
+import { oneWave, OwnSound, OwnSounds, SOUNDS } from '../src'
 import { processEvent } from '../src/processors/eventProcessors'
 import {
+  bendFullyUp,
   createTestContext,
   createTestPlayer,
   endOfTrack,
+  loudnessOf,
   noteOn
 } from './helpers'
 
 const withWave = (type: 'triangle' | 'sawtooth'): OwnSound => ({
   name: type,
-  synth: { ...SOUNDS.square.chiptune.config, wave: type }
+  synth: { ...SOUNDS.square.chiptune.config, waves: oneWave(type) }
 })
 const waves = (oscillators: unknown[]) =>
   (oscillators as OscillatorNode[]).map(({ type }) => type)
@@ -46,4 +48,26 @@ test('only changes to a sound in use interrupt the song', async () => {
 
   player.updateOwnSounds(new Map([['own a', withWave('sawtooth')]]))
   expect(waves(oscillators)).toEqual(['triangle', 'sawtooth'])
+})
+
+test('a second wave keeps its level, and its distance when bent', () => {
+  const { ctx, oscillators } = createTestContext()
+  const synth = {
+    ...SOUNDS.square.chiptune.config,
+    waves: [
+      ...oneWave('square'),
+      { shape: 'sine' as const, semitones: -12, level: 0.5 }
+    ]
+  }
+  ctx.strategies.ownSounds = new Map([['own a', { name: 'a', synth }]])
+  ctx.strategies.playAs = 'own a'
+
+  processEvent(ctx, noteOn(60))
+  processEvent(ctx, bendFullyUp())
+
+  const [first, second] = oscillators
+  expect(waves(oscillators)).toEqual(['square', 'sine'])
+  expect(second.frequency.value).toBe(first.frequency.value)
+  expect(second.detune.value - first.detune.value).toBe(-1200)
+  expect(loudnessOf(second)).toBeCloseTo(loudnessOf(first) / 2)
 })

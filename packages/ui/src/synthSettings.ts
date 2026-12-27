@@ -1,6 +1,5 @@
-import { SOUNDS, SynthConfig } from 'player'
+import { SOUNDS, SynthConfig, Wave, WaveShape } from 'player'
 
-type Wave = SynthConfig['wave']
 type Filter = SynthConfig['filter']
 type Output = SynthConfig['output']
 type Players = SynthConfig['players']
@@ -11,10 +10,13 @@ const DELAY_BETWEEN_PLAYERS_SECONDS = 0.004
 const DEFAULT_DETUNE_CENTS = 9
 /** The amp wants a much weaker sound than the speakers */
 const AMP_INPUT_SHARE = 0.2
+const NO_WAVE = 'none'
+const NEW_SECOND_WAVE = { semitones: -12, level: 0.5 }
 
 /** `null` when the setting does nothing for the sound */
 export type SliderSetting = {
   type: 'slider'
+  scale: 'growing' | 'even'
   label: string
   min: number
   max: number
@@ -38,6 +40,8 @@ const formatSeconds = (seconds: number): string =>
 const formatPercentage = (share: number): string =>
   `${Math.round(share * 100)}%`
 const formatCents = (cents: number): string => `${Math.round(cents)} cents`
+const formatSemitones = (semitones: number): string =>
+  semitones > 0 ? `+${semitones}` : String(semitones)
 const formatPlain = (value: number): string => String(Number(value.toFixed(1)))
 
 const isSame = (a: unknown, b: unknown): boolean =>
@@ -49,13 +53,28 @@ const nameOf = <Value>(
 ): string =>
   Object.keys(presets).find((name) => isMatch(presets[name])) ?? ''
 
-const WAVES: Record<string, Wave> = {
+const SHAPES: Record<string, WaveShape> = {
   sine: 'sine',
   triangle: 'triangle',
   sawtooth: 'sawtooth',
   square: 'square',
-  piano: SOUNDS.piano.rich.config.wave,
-  'electric piano': SOUNDS['electric piano'].rich.config.wave
+  piano: SOUNDS.piano.rich.config.waves[0].shape,
+  'electric piano': SOUNDS['electric piano'].rich.config.waves[0].shape
+}
+
+const shapeName = ({ shape }: Wave): string =>
+  nameOf(SHAPES, (preset) => isSame(preset, shape))
+
+const secondWaveOf = ({ waves }: SynthConfig): Wave | null => waves[1] ?? null
+
+const withSecondWave = (
+  synth: SynthConfig,
+  change: Partial<Wave>
+): SynthConfig => {
+  const [first, second] = synth.waves
+  return second
+    ? { ...synth, waves: [first, { ...second, ...change }] }
+    : synth
 }
 
 const FILTERS: Record<string, Filter> = {
@@ -146,9 +165,47 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   {
     type: 'choice',
     label: 'Wave',
-    options: Object.keys(WAVES),
-    read: ({ wave }) => nameOf(WAVES, (preset) => isSame(preset, wave)),
-    write: (synth, name) => ({ ...synth, wave: WAVES[name] })
+    options: Object.keys(SHAPES),
+    read: ({ waves }) => shapeName(waves[0]),
+    write: (synth, name) => {
+      const [first, ...others] = synth.waves
+      return { ...synth, waves: [{ ...first, shape: SHAPES[name] }, ...others] }
+    }
+  },
+  {
+    type: 'choice',
+    label: 'Second wave',
+    options: [NO_WAVE, ...Object.keys(SHAPES)],
+    read: (synth) => {
+      const second = secondWaveOf(synth)
+      return second ? shapeName(second) : NO_WAVE
+    },
+    write: (synth, name) => {
+      const [first] = synth.waves
+      if (name === NO_WAVE) return { ...synth, waves: [first] }
+      const second = secondWaveOf(synth) ?? NEW_SECOND_WAVE
+      return { ...synth, waves: [first, { ...second, shape: SHAPES[name] }] }
+    }
+  },
+  {
+    type: 'slider',
+    scale: 'even',
+    label: 'Its pitch',
+    min: -24,
+    max: 24,
+    format: formatSemitones,
+    read: (synth) => secondWaveOf(synth)?.semitones ?? null,
+    write: (synth, semitones) => withSecondWave(synth, { semitones })
+  },
+  {
+    type: 'slider',
+    scale: 'growing',
+    label: 'Its level',
+    min: 0.05,
+    max: 2,
+    format: formatPercentage,
+    read: (synth) => secondWaveOf(synth)?.level ?? null,
+    write: (synth, level) => withSecondWave(synth, { level })
   },
   {
     type: 'choice',
@@ -169,6 +226,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Detune',
     min: 1,
     max: 60,
@@ -181,6 +239,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Attack',
     min: 0.001,
     max: 2,
@@ -190,6 +249,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Decay',
     min: 0.01,
     max: 3,
@@ -199,6 +259,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Level',
     min: 0.05,
     max: 1,
@@ -229,6 +290,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Fade',
     min: 0.1,
     max: 20,
@@ -243,6 +305,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Release',
     min: 0.02,
     max: 5,
@@ -260,6 +323,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Brightness',
     min: 1,
     max: 100,
@@ -272,6 +336,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Filter time',
     min: 0.01,
     max: 5,
@@ -297,6 +362,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Distortion',
     min: 1,
     max: 100,
@@ -310,6 +376,7 @@ export const SYNTH_SETTINGS: readonly SynthSetting[] = [
   },
   {
     type: 'slider',
+    scale: 'growing',
     label: 'Volume',
     min: 0.05,
     max: 2.5,

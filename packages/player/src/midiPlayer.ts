@@ -38,7 +38,9 @@ const defaultStrategies: MidiPlayerStrategies = {
   playAs: 'as written',
   channelSounds: {},
   percussion: { type: 'enabled' },
-  controllers: { type: 'enabled' }
+  mix: { type: 'enabled' },
+  pedal: { type: 'enabled' },
+  effects: { type: 'enabled' }
 }
 
 class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {

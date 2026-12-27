@@ -27,14 +27,16 @@ export type MidiPlayerEventType = keyof MidiPlayerEventMap
 
 export type SoundStyle = 'chiptune' | 'rich'
 
+/** What a song's controllers change, each can be ignored on its own */
+export type ControllerGroup = 'mix' | 'pedal' | 'effects'
+
 export type MidiPlayerStrategies = {
   style: SoundStyle
   /** For every channel without a sound of its own */
   playAs: SoundChoice
   channelSounds: ChannelSounds
   percussion: { type: 'enabled' } | { type: 'disabled' }
-  controllers: { type: 'enabled' } | { type: 'disabled' }
-}
+} & Record<ControllerGroup, { type: 'enabled' } | { type: 'disabled' }>
 
 export type MidiPlayer = {
   pause: () => void

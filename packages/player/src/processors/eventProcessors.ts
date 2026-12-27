@@ -12,7 +12,11 @@ import {
   isProgramChangeEvent
 } from '../typeGuards'
 
-import { EventProcessor, EventProcessorPredicate } from '../models'
+import {
+  ControllerGroup,
+  EventProcessor,
+  EventProcessorPredicate
+} from '../models'
 import { metaProcessors } from './metaProcessors'
 import {
   controllerProcessors,
@@ -46,6 +50,18 @@ const processPercussionEvent = matchEvent(
   ]
 )
 
+/** The rest are always followed, songs play wrong notes without them */
+const groupByController: {
+  [controller in Spec.MidiControllerChange]?: ControllerGroup
+} = {
+  [Spec.MidiControllerChange.ChannelVolumeMSB]: 'mix',
+  [Spec.MidiControllerChange.ExpressionControllerMSB]: 'mix',
+  [Spec.MidiControllerChange.PanMSB]: 'mix',
+  [Spec.MidiControllerChange.SustainPedal]: 'pedal',
+  [Spec.MidiControllerChange.ModulationWheelMSB]: 'effects',
+  [Spec.MidiControllerChange.Effects1Depth]: 'effects'
+}
+
 const processControllerEvent: EventProcessor<
   Spec.MidiChannelControllerChangeMessage
 > = (ctx, event) => {
@@ -57,7 +73,9 @@ const processControllerEvent: EventProcessor<
     )
     return
   }
-  if (ctx.strategies.controllers.type === 'disabled') return
+
+  const group = groupByController[event.data1]
+  if (group && ctx.strategies[group].type === 'disabled') return
   return processor(ctx, event)
 }
 

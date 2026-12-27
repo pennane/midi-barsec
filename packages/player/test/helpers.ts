@@ -121,7 +121,9 @@ export const createTestContext = () => {
       playAs: 'as written',
       channelSounds: {},
       percussion: { type: 'enabled' },
-      controllers: { type: 'enabled' }
+      mix: { type: 'enabled' },
+      pedal: { type: 'enabled' },
+      effects: { type: 'enabled' }
     },
     audioContext,
     outputs: createOutputs(

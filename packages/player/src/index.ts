@@ -1,6 +1,7 @@
 export * from './constants'
 export { createPlayer } from './midiPlayer'
 export type {
+  ControllerGroup,
   MidiPlayer,
   MidiPlayerEventMap,
   MidiPlayerStrategies,

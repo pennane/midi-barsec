@@ -1,6 +1,6 @@
 import { MidiPlayer } from 'player'
 import { createSavedControl } from '../savedChoice'
-import { controllersStrategy } from './controllers'
+import { effectsStrategy, mixStrategy, pedalStrategy } from './controllers'
 import { percussionStrategy } from './percussion'
 import { playAsStrategy } from './playAs'
 import { styleStrategy } from './style'
@@ -9,7 +9,9 @@ const strategies = {
   style: styleStrategy,
   playAs: playAsStrategy,
   percussion: percussionStrategy,
-  controllers: controllersStrategy
+  mix: mixStrategy,
+  pedal: pedalStrategy,
+  effects: effectsStrategy
 } as const
 
 export function initStrategyControl(player: MidiPlayer): void {

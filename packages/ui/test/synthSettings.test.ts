@@ -4,6 +4,7 @@ import {
   addWave,
   extraWaveSettings,
   FIRST_WAVE_SETTINGS,
+  MAX_WAVES,
   removeWave,
   Setting,
   settingOfWave,
@@ -45,6 +46,7 @@ const change = (synth: SynthConfig, label: string, value: number | string) => {
 
 test('every sound can be shown by the settings', () => {
   for (const synth of synths) {
+    expect(synth.waves.length).toBeLessThanOrEqual(MAX_WAVES)
     for (const setting of settingsOf(synth)) {
       if (setting.type === 'choice') {
         expect(setting.options).toContain(setting.read(synth))

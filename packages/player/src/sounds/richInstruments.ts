@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { createSynth, oneWave, SOLO, Synth } from './synth'
+import { createSynth, Envelope, oneWave, SOLO, Synth } from './synth'
 
 const {
   AcousticGrandPiano,
@@ -23,7 +23,12 @@ const {
   StringEnsemble1,
   StringEnsemble2,
   SynthStrings1,
-  SynthStrings2
+  SynthStrings2,
+  Cello,
+  DrawbarOrgan,
+  PercussiveOrgan,
+  RockOrgan,
+  ChurchOrgan
 } = Spec.GeneralMidiInstrument.Instrument
 
 const ACOUSTIC_PIANOS: number[] = [
@@ -47,6 +52,20 @@ const VOICES: number[] = [ChoirAahs, VoiceOohs, SynthVoice]
 const SAXES: number[] = [SopranoSax, AltoSax, TenorSax, BaritoneSax]
 
 const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
+
+const ORGANS: number[] = [
+  DrawbarOrgan,
+  PercussiveOrgan,
+  RockOrgan,
+  ChurchOrgan
+]
+
+/** Only heard at the start of a note, as the key goes down */
+const keyClick: Envelope = {
+  attack: 0.003,
+  decay: 0.02,
+  sustain: { type: 'hold', level: 0.01 }
+}
 
 const acousticPiano = createSynth({
   waves: oneWave([
@@ -281,11 +300,63 @@ const brassSection = createSynth({
   gainMultiplier: 0.93
 })
 
+const organ = createSynth({
+  waves: [
+    ...oneWave('sine'),
+    {
+      shape: 'sine',
+      semitones: -12,
+      level: 0.8,
+      envelope: { type: 'shared' }
+    },
+    { shape: 'sine', semitones: 19, level: 0.5, envelope: { type: 'shared' } },
+    {
+      shape: 'square',
+      semitones: 36,
+      level: 0.12,
+      envelope: { type: 'own', envelope: keyClick }
+    }
+  ],
+  players: SOLO,
+  filter: { type: 'open' },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.003,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.05
+  },
+  gainMultiplier: 0.57
+})
+
+const cello = createSynth({
+  waves: oneWave('sawtooth'),
+  players: SOLO,
+  filter: {
+    type: 'body',
+    resonances: [
+      { hz: 250, sharpness: 1.5, boostDb: 5 },
+      { hz: 1500, sharpness: 2, boostDb: 4 }
+    ],
+    highCutHz: 3000
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.08,
+    decay: 0,
+    sustain: { type: 'hold', level: 1 },
+    release: 0.25
+  },
+  gainMultiplier: 0.49
+})
+
 export const richSynthForProgramNumber = (
   programNumber: number
 ): Synth | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
   if (ELECTRIC_PIANOS.includes(programNumber)) return electricPiano
+  if (ORGANS.includes(programNumber)) return organ
+  if (programNumber === Cello) return cello
   if (VOICES.includes(programNumber)) return choir
   if (SAXES.includes(programNumber)) return sax
   if (STRING_SECTIONS.includes(programNumber)) return stringSection

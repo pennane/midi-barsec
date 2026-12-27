@@ -21,6 +21,7 @@ export const SOUNDS = {
   'distortion guitar': synthsForProgramNumber(program.DistortionGuitar),
   bass: synthsForProgramNumber(program.ElectricBassFinger),
   violin: synthsForProgramNumber(program.Violin),
+  cello: synthsForProgramNumber(program.Cello),
   'string ensemble': synthsForProgramNumber(program.StringEnsemble1),
   choir: synthsForProgramNumber(program.ChoirAahs),
   trumpet: synthsForProgramNumber(program.Trumpet),

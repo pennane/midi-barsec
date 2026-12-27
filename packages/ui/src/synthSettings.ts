@@ -10,7 +10,7 @@ const DELAY_BETWEEN_PLAYERS_SECONDS = 0.004
 const DEFAULT_DETUNE_CENTS = 9
 /** The amp wants a much weaker sound than the speakers */
 const AMP_INPUT_SHARE = 0.2
-export const MAX_WAVES = 3
+export const MAX_WAVES = 4
 const NEW_WAVE: Wave = {
   shape: 'sine',
   semitones: -12,
@@ -246,8 +246,8 @@ const EXTRA_WAVE_SETTINGS: readonly Setting<Wave>[] = [
     type: 'slider',
     scale: 'even',
     label: 'Pitch',
-    min: -24,
-    max: 24,
+    min: -36,
+    max: 36,
     format: formatSemitones,
     read: ({ semitones }) => semitones,
     write: (wave, semitones) => ({ ...wave, semitones })

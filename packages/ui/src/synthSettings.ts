@@ -114,6 +114,12 @@ const OUTPUTS: Record<string, Output> = {
   on: SOUNDS['overdriven guitar'].rich.config.output
 }
 
+const withOutput = (synth: SynthConfig, output: Output): SynthConfig => {
+  if (output.type === synth.output.type) return synth
+  const change = output.type === 'amp' ? AMP_INPUT_SHARE : 1 / AMP_INPUT_SHARE
+  return { ...synth, output, gainMultiplier: synth.gainMultiplier * change }
+}
+
 const brightnessOf = (filter: Filter): number | null => {
   switch (filter.type) {
     case 'open':
@@ -228,7 +234,7 @@ export const ENVELOPE_SETTINGS: readonly Setting<Envelope>[] = [
     read: ({ decay, sustain }) => (decay > 0 ? sustain.level : 1),
     write: (envelope, level) => ({
       ...envelope,
-      decay: Math.max(envelope.decay, SHORTEST_DECAY_SECONDS),
+      decay: envelope.decay || SHORTEST_DECAY_SECONDS,
       sustain: { ...envelope.sustain, level }
     })
   },
@@ -468,12 +474,7 @@ export const SYNTH_SETTINGS: readonly Setting<SynthConfig>[] = [
     options: Object.keys(OUTPUTS),
     read: ({ output }) =>
       nameOf(OUTPUTS, (preset) => preset.type === output.type),
-    write: (synth, name) => {
-      const output = OUTPUTS[name]
-      if (output.type === synth.output.type) return synth
-      const change = output.type === 'amp' ? AMP_INPUT_SHARE : 1 / AMP_INPUT_SHARE
-      return { ...synth, output, gainMultiplier: synth.gainMultiplier * change }
-    }
+    write: (synth, name) => withOutput(synth, OUTPUTS[name])
   },
   {
     type: 'slider',
@@ -516,3 +517,68 @@ export const BASIC_SETTINGS = BASIC_LABELS.flatMap((basic) =>
 export const MORE_SETTINGS = SYNTH_SETTINGS.filter(
   ({ label }) => !BASIC_LABELS.includes(label)
 )
+
+type Reset = (synth: SynthConfig, original: SynthConfig) => SynthConfig
+
+/** For rows that show less than they change */
+const RESETS: Record<string, Reset> = {
+  Players: (synth, { players }) => ({
+    ...synth,
+    players,
+    gainMultiplier:
+      synth.gainMultiplier * Math.sqrt(synth.players.length / players.length)
+  }),
+  Detune: (synth, { players }) =>
+    synth.players.length === players.length
+      ? { ...synth, players }
+      : { ...synth, players: spreadPlayers(synth.players.length, detuneOf(players)) },
+  'Held level': (synth, { envelope }) => {
+    const { level } = envelope.sustain
+    const decay = envelope.decay === 0 ? 0 : synth.envelope.decay
+    const sustain = { ...synth.envelope.sustain, level }
+    return { ...synth, envelope: { ...synth.envelope, decay, sustain } }
+  },
+  Fade: (synth, { envelope }) => {
+    const { level } = synth.envelope.sustain
+    const sustain = { ...envelope.sustain, level }
+    return { ...synth, envelope: { ...synth.envelope, sustain } }
+  },
+  Amp: (synth, { output }) => withOutput(synth, output),
+  Filter: (synth, { filter }) => ({ ...synth, filter }),
+  Brightness: (synth, { filter }) => ({
+    ...synth,
+    filter:
+      synth.filter.type === filter.type
+        ? withBrightness(synth.filter, brightnessOf(filter) ?? BRIGHTEST)
+        : filter
+  })
+}
+
+export const resetSetting = (
+  setting: Setting<SynthConfig>,
+  synth: SynthConfig,
+  original: SynthConfig
+): SynthConfig => {
+  const reset = RESETS[setting.label]
+  if (reset) return reset(synth, original)
+  if (setting.type === 'choice') {
+    return setting.write(synth, setting.read(original))
+  }
+  const value = setting.read(original)
+  return value === null ? synth : setting.write(synth, value)
+}
+
+/** As far as the row shows */
+export const isChanged = (
+  setting: Setting<SynthConfig>,
+  synth: SynthConfig,
+  original: SynthConfig
+): boolean => {
+  if (setting.type === 'choice') {
+    return setting.read(synth) !== setting.read(original)
+  }
+  const value = setting.read(synth)
+  const originalValue = setting.read(original)
+  if (value === null || originalValue === null) return false
+  return setting.format(value) !== setting.format(originalValue)
+}

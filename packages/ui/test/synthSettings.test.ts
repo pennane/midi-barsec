@@ -4,8 +4,10 @@ import {
   addWave,
   extraWaveSettings,
   FIRST_WAVE_SETTINGS,
+  isChanged,
   MAX_WAVES,
   removeWave,
+  resetSetting,
   Setting,
   settingOfWave,
   SYNTH_SETTINGS
@@ -101,4 +103,30 @@ test('fading at the end of its slider never fades', () => {
   const ringing = change(SOUNDS.square.chiptune.config, 'Fade', 2)
   expect(ringing.envelope.sustain).toMatchObject({ type: 'ring', seconds: 2 })
   expect(change(ringing, 'Fade', 20).envelope.sustain.type).toBe('hold')
+})
+
+test('resetting a changed row brings the whole sound back', () => {
+  const rows = [
+    ...FIRST_WAVE_SETTINGS.map((setting) => settingOfWave(setting, 0)),
+    ...SYNTH_SETTINGS
+  ]
+  for (const original of builtIn) {
+    for (const row of rows) {
+      const changes =
+        row.type === 'choice'
+          ? row.options.map((option) => row.write(original, option))
+          : row.read(original) === null
+            ? []
+            : [row.min, row.max / 2, row.max].map((value) =>
+                row.write(original, value)
+              )
+      for (const changed of changes) {
+        const reset = resetSetting(row, changed, original)
+        const stillChanged = rows.filter((other) =>
+          isChanged(other, reset, original)
+        )
+        expect(stillChanged.map(({ label }) => label)).toEqual([])
+      }
+    }
+  }
 })

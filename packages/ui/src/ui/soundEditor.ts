@@ -7,7 +7,9 @@ import {
   FIRST_WAVE_SETTINGS,
   MAX_WAVES,
   MORE_SETTINGS,
+  isChanged,
   removeWave,
+  resetSetting,
   Setting,
   settingOfWave
 } from '../synthSettings'
@@ -91,6 +93,29 @@ export function initSoundEditor(
       return added.map(({ element }) => element)
     }
 
+    /** Each with a way back to what the sound started from */
+    const createResettable = (
+      part: string,
+      settings: readonly Setting<SynthConfig>[]
+    ): HTMLElement[] =>
+      createControls(part, settings).map((row, i) => {
+        const setting = settings[i]
+        const reset = createButton('reset', () =>
+          change((synth) => resetSetting(setting, synth, opened.original))
+        )
+        reset.className = 'reset'
+        reset.ariaLabel = `Reset ${setting.label.toLowerCase()}`
+        row.append(reset)
+        controls.push({
+          element: reset,
+          show: (synth) => {
+            const canReset = isChanged(setting, synth, opened.original)
+            reset.classList.toggle('needless', !canReset)
+          }
+        })
+        return row
+      })
+
     const createExtraWave = (index: number): HTMLElement => {
       const { waves, envelope } = sound().synth
       const waveRows = createControls(
@@ -113,7 +138,7 @@ export function initSoundEditor(
       const add = createButton('add wave', () => change(addWave))
       add.disabled = waves.length >= MAX_WAVES
       return [
-        createGroup(createControls('synth', MORE_SETTINGS)),
+        createGroup(createResettable('synth', MORE_SETTINGS)),
         ...waves.slice(1).map((_, i) => createExtraWave(i + 1)),
         createGroup([add])
       ]
@@ -130,11 +155,11 @@ export function initSoundEditor(
       more.ariaExpanded = String(showsMore)
 
       const basic = [
-        ...createControls(
+        ...createResettable(
           'wave-1',
           FIRST_WAVE_SETTINGS.map((setting) => settingOfWave(setting, 0))
         ),
-        ...createControls('synth', BASIC_SETTINGS)
+        ...createResettable('synth', BASIC_SETTINGS)
       ]
       rows.replaceChildren(
         createGroup(basic),
@@ -148,8 +173,13 @@ export function initSoundEditor(
     close = () => {
       close = () => {}
       panel.classList.remove('open')
-      if (ownSounds.sounds.get(id) === opened) undo()
+      const closed = ownSounds.sounds.get(id)
+      if (closed?.name === opened.name && closed.synth === opened.synth) undo()
     }
+
+    const resetAll = createButton('reset all', () =>
+      change(() => opened.original)
+    )
 
     const title = document.createElement('h2')
     title.textContent = 'Edit sound'
@@ -158,6 +188,7 @@ export function initSoundEditor(
     actions.append(
       createButton('done', () => close()),
       createButton('listen', () => player.playSample(sound().synth)),
+      resetAll,
       createButton('remove', () => {
         ownSounds.remove(id)
         close()

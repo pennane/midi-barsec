@@ -215,6 +215,18 @@ button:disabled {
   padding: 0.5rem var(--edge);
 }
 
+#sound-editor {
+  width: min(100vw, 25rem);
+}
+
+#sound-editor .setting {
+  gap: 0.75rem;
+}
+
+#sound-editor .setting > span:first-child {
+  width: 5.75rem;
+}
+
 #song-list-top {
   position: sticky;
   top: 0;
@@ -440,6 +452,20 @@ option {
 
 .remove-wave {
   margin-left: auto;
+}
+
+.reset {
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+.reset:hover {
+  opacity: 1;
+}
+
+/* Keeps its place, so nothing moves when it appears */
+.reset.needless {
+  visibility: hidden;
 }
 
 .sound-actions {

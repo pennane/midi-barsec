@@ -1,6 +1,5 @@
 import { Spec } from 'parser'
-import { Instrument } from '../models'
-import { createSynth, SOLO } from './synth'
+import { createSynth, SOLO, Synth } from './synth'
 
 const {
   AcousticGrandPiano,
@@ -282,9 +281,9 @@ const brassSection = createSynth({
   gainMultiplier: 0.93
 })
 
-export const richInstrumentForProgramNumber = (
+export const richSynthForProgramNumber = (
   programNumber: number
-): Instrument | undefined => {
+): Synth | undefined => {
   if (ACOUSTIC_PIANOS.includes(programNumber)) return acousticPiano
   if (ELECTRIC_PIANOS.includes(programNumber)) return electricPiano
   if (VOICES.includes(programNumber)) return choir

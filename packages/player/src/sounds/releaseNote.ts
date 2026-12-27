@@ -1,10 +1,10 @@
-import { Channel, Note, PlaybackContext } from '../models'
+import { Note, SoundChannel, SoundContext } from '../models'
 
 const NEARLY_SILENT = 0.001
 
 export const releaseNote = (
-  ctx: PlaybackContext,
-  channel: Channel,
+  ctx: SoundContext,
+  channel: SoundChannel,
   note: Note,
   fadeSeconds: number
 ) => {

@@ -1,12 +1,12 @@
 import { Spec } from 'parser'
 import { Instrument, SoundStyle } from '../models'
-import { richInstrumentForProgramNumber } from './richInstruments'
+import { richSynthForProgramNumber } from './richInstruments'
 import { noiseEffects } from './soundEffects'
-import { createSynth, SOLO, SynthConfig } from './synth'
+import { createSynth, SOLO, Synth, SynthConfig } from './synth'
 
 const createChiptuneSynth = (
   config: Pick<SynthConfig, 'wave' | 'envelope' | 'gainMultiplier'>
-): Instrument =>
+): Synth =>
   createSynth({
     ...config,
     players: SOLO,
@@ -220,10 +220,10 @@ export const instruments = {
   }
 }
 
-const chiptuneInstrumentForProgramNumber = (
+const chiptuneSynthForProgramNumber = (
   programNumber: number
-): Instrument => {
-  const conditions: [(number: number) => boolean, () => Instrument][] = [
+): Synth => {
+  const conditions: [(number: number) => boolean, () => Synth][] = [
     [Spec.GeneralMidiInstrument.isPiano, instruments.groups.piano],
     [
       Spec.GeneralMidiInstrument.isChromaticPercussion,
@@ -253,12 +253,19 @@ const chiptuneInstrumentForProgramNumber = (
   return match ? match[1]() : instruments.basic.default()
 }
 
+export const synthsForProgramNumber = (
+  programNumber: number
+): Record<SoundStyle, Synth> => {
+  const chiptune = chiptuneSynthForProgramNumber(programNumber)
+  const rich = richSynthForProgramNumber(programNumber) ?? chiptune
+  return { chiptune, rich }
+}
+
 export const instrumentsForProgramNumber = (
   programNumber: number
 ): Record<SoundStyle, Instrument> => {
-  const chiptune =
-    noiseEffects.get(programNumber) ??
-    chiptuneInstrumentForProgramNumber(programNumber)
-  const rich = richInstrumentForProgramNumber(programNumber) ?? chiptune
-  return { chiptune, rich }
+  const noise = noiseEffects.get(programNumber)
+  return noise
+    ? { chiptune: noise, rich: noise }
+    : synthsForProgramNumber(programNumber)
 }

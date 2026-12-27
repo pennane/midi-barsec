@@ -1,4 +1,4 @@
-import { Channel, PlaybackContext } from '../models'
+import { SoundChannel, SoundContext } from '../models'
 
 const BITE_HZ = 2800
 
@@ -52,8 +52,8 @@ const createAmp = (
 
 /** Notes on a channel share the amp, so chords are distorted together */
 export const getOrCreateAmp = (
-  ctx: PlaybackContext,
-  channel: Channel,
+  ctx: SoundContext,
+  channel: SoundChannel,
   config: AmpConfig
 ): AudioNode => {
   const existing = channel.amps.get(config)

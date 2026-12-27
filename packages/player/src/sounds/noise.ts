@@ -1,4 +1,4 @@
-import { PlaybackContext } from '../models'
+import { SoundContext } from '../models'
 
 const NOISE_SECONDS = 2
 
@@ -18,7 +18,7 @@ const createNoise = (audioContext: AudioContext): AudioBuffer => {
 
 let sharedNoise: AudioBuffer | undefined
 
-export const startNoise = (ctx: PlaybackContext): AudioBufferSourceNode => {
+export const startNoise = (ctx: SoundContext): AudioBufferSourceNode => {
   sharedNoise ??= createNoise(ctx.audioContext)
   const source = ctx.audioContext.createBufferSource()
   source.buffer = sharedNoise

@@ -18,7 +18,9 @@ import {
 } from './models'
 import { createOutputs, Output, Outputs } from './outputs'
 import { createReverb, Reverb } from './reverb'
-import { ChannelSounds } from './sounds/sounds'
+import { createSampler } from './sample'
+import { ChannelSounds, OwnSounds, synthOf } from './sounds/sounds'
+import { SynthConfig } from './sounds/synth'
 
 function createInitialState(): PlayerState {
   return {
@@ -37,6 +39,7 @@ const defaultStrategies: MidiPlayerStrategies = {
   style: 'chiptune',
   playAs: 'as written',
   channelSounds: {},
+  ownSounds: new Map(),
   reverb: 'as written',
   percussion: { type: 'enabled' },
   mix: { type: 'enabled' },
@@ -51,6 +54,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private readonly reverb: Reverb
   private readonly silencedOutputs = new Set<Output>()
   private readonly volumes = new Map<Output, number>()
+  private readonly sampler: (synth: SynthConfig) => void
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
 
@@ -63,6 +67,7 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.audioContext = audioContext
     this.reverb = createReverb(audioContext, gainNode)
     this.outputs = createOutputs(audioContext, gainNode, this.reverb.input)
+    this.sampler = createSampler(audioContext, gainNode)
     this.state = createInitialState()
     this.strategies = strategies
   }
@@ -186,6 +191,24 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
     this.start()
     this.emitProgress()
+  }
+
+  private pickedSynths() {
+    return this.state.usedOutputs.channels.map(({ channel }) =>
+      synthOf(this.strategies, channel)
+    )
+  }
+
+  updateOwnSounds(ownSounds: OwnSounds) {
+    const before = this.pickedSynths()
+    this.strategies = { ...this.strategies, ownSounds }
+    const isHeard = this.pickedSynths().some((synth, i) => synth !== before[i])
+    if (isHeard && this.state.isPlaying) this.seek(this.position().position)
+  }
+
+  playSample(synth: SynthConfig) {
+    if (this.audioContext.state === 'suspended') void this.audioContext.resume()
+    this.sampler(synth)
   }
 
   updateStrategies(strategies: Partial<MidiPlayerStrategies>) {

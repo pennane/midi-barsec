@@ -14,6 +14,20 @@ export type { Beat } from './songBeats'
 export type { SongNote } from './songNotes'
 export type { DrumGroup } from './drums/drumGroups'
 export { DRUM_GROUPS } from './drums/drumGroups'
-export { isSoundName, soundOf, SOUNDS } from './sounds/sounds'
-export type { ChannelSounds, SoundChoice, SoundName } from './sounds/sounds'
+export {
+  isOwnSoundId,
+  isSoundName,
+  songSoundOf,
+  soundOf,
+  SOUNDS
+} from './sounds/sounds'
+export type {
+  ChannelSounds,
+  OwnSound,
+  OwnSoundId,
+  OwnSounds,
+  SoundChoice,
+  SoundName
+} from './sounds/sounds'
+export type { SynthConfig } from './sounds/synth'
 export * from './typeGuards'

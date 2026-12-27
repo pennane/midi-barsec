@@ -120,6 +120,7 @@ export const createTestContext = () => {
       style: 'chiptune',
       playAs: 'as written',
       channelSounds: {},
+      ownSounds: new Map(),
       reverb: 'as written',
       percussion: { type: 'enabled' },
       mix: { type: 'enabled' },

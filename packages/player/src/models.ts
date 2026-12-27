@@ -5,7 +5,12 @@ import { Output, Outputs, UsedOutputs } from './outputs'
 import { DrumGroup } from './drums/drumGroups'
 import { Beat } from './songBeats'
 import { SongNote } from './songNotes'
-import { ChannelSounds, SoundChoice } from './sounds/sounds'
+import {
+  ChannelSounds,
+  OwnSounds,
+  SoundChoice
+} from './sounds/sounds'
+import { SynthConfig } from './sounds/synth'
 
 export type MidiPlayerEventMap = {
   progressUpdate: {
@@ -36,6 +41,7 @@ export type MidiPlayerStrategies = {
   /** For every channel without a sound of its own */
   playAs: SoundChoice
   channelSounds: ChannelSounds
+  ownSounds: OwnSounds
   reverb: ReverbAmount
   percussion: { type: 'enabled' } | { type: 'disabled' }
 } & Record<ControllerGroup, { type: 'enabled' } | { type: 'disabled' }>
@@ -53,6 +59,10 @@ export type MidiPlayer = {
   ) => Promise<MidiPlayer>
   updateStrategies: (strategies: Partial<MidiPlayerStrategies>) => void
   currentStrategies(): MidiPlayerStrategies
+  /** Doesn't interrupt a song that plays none of the changed sounds */
+  updateOwnSounds: (ownSounds: OwnSounds) => void
+  /** A few notes to hear what a sound is like */
+  playSample: (synth: SynthConfig) => void
   outputs: Outputs
   /** The ones the loaded song plays something on */
   usedOutputs(): UsedOutputs
@@ -81,15 +91,33 @@ export type Note = {
   keyReleased: boolean
 }
 
+/** What an instrument needs to know about the playback */
+export type SoundContext = Pick<
+  PlaybackContext,
+  'audioContext' | 'scheduledTime'
+>
+
+/** What an instrument needs to know about its channel */
+export type SoundChannel = Pick<
+  Channel,
+  | 'gain'
+  | 'panner'
+  | 'vibratoCents'
+  | 'notes'
+  | 'amps'
+  | 'pitchBend'
+  | 'pitchBendRange'
+>
+
 export type Instrument = {
   playNote(
-    ctx: PlaybackContext,
-    channel: Channel,
+    ctx: SoundContext,
+    channel: SoundChannel,
     opts: { noteNumber: number; velocity: number }
   ): Note
   stopNote(
-    ctx: PlaybackContext,
-    channel: Channel,
+    ctx: SoundContext,
+    channel: SoundChannel,
     note: Note,
     opts: { reapplied: boolean }
   ): void

@@ -1,5 +1,5 @@
 import { Spec } from 'parser'
-import { Instrument, PlaybackContext } from '../models'
+import { Instrument, SoundContext } from '../models'
 import { startNoise } from './noise'
 import { releaseNote } from './releaseNote'
 
@@ -15,7 +15,7 @@ type NoiseEffectConfig = {
 }
 
 /** Swings between silence and full volume, starting halfway */
-const createWaves = (ctx: PlaybackContext, wavesPerSecond: number) => {
+const createWaves = (ctx: SoundContext, wavesPerSecond: number) => {
   const waves = ctx.audioContext.createGain()
   waves.gain.setValueAtTime(0.5, ctx.scheduledTime)
 

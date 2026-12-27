@@ -1,6 +1,6 @@
 import { Util } from 'parser'
 import { AmpConfig, getOrCreateAmp } from './amp'
-import { Instrument, Note, PlaybackContext } from '../models'
+import { Instrument, Note, SoundContext } from '../models'
 import { bendMultiplier } from './pitchBend'
 import { releaseNote } from './releaseNote'
 
@@ -97,11 +97,11 @@ export type SynthConfig = {
 }
 
 /** Firefox makes a moving filter extremely loud above this */
-const highestFilterHz = ({ audioContext }: PlaybackContext): number =>
+const highestFilterHz = ({ audioContext }: SoundContext): number =>
   audioContext.sampleRate / 4
 
 const createMovingFilter = (
-  ctx: PlaybackContext,
+  ctx: SoundContext,
   output: AudioNode,
   startHz: number,
   endHz: number,
@@ -122,7 +122,7 @@ const createMovingFilter = (
 }
 
 const createSteadyFilter = (
-  ctx: PlaybackContext,
+  ctx: SoundContext,
   output: AudioNode,
   hz: number
 ): BiquadFilterNode => {
@@ -134,7 +134,7 @@ const createSteadyFilter = (
 }
 
 const createVowelFilter = (
-  { audioContext, scheduledTime }: PlaybackContext,
+  { audioContext, scheduledTime }: SoundContext,
   output: AudioNode,
   { body, resonances }: VowelFilter
 ): AudioNode => {
@@ -167,7 +167,7 @@ const createVowelFilter = (
 }
 
 const createBodyFilter = (
-  ctx: PlaybackContext,
+  ctx: SoundContext,
   output: AudioNode,
   { resonances, highCutHz }: BodyFilter
 ): AudioNode => {
@@ -192,7 +192,7 @@ const brightnessOf = (
 ): number => softestBrightness + (1 - softestBrightness) * velocity ** 2
 
 const connectFilter = (
-  ctx: PlaybackContext,
+  ctx: SoundContext,
   output: AudioNode,
   filter: SynthConfig['filter'],
   baseFrequency: number,
@@ -232,16 +232,14 @@ const createPeriodicWave = (
     new Float32Array([0, ...harmonicLevels])
   )
 
+/** Keeps its config, so that own sounds can start from it */
+export type Synth = Instrument & { config: SynthConfig }
+
 export const SOLO: readonly Player[] = [{ cents: 0, delaySeconds: 0 }]
 
-export const createSynth = ({
-  wave,
-  players,
-  filter,
-  output,
-  envelope: { attack, decay, sustain, release },
-  gainMultiplier
-}: SynthConfig): Instrument => {
+export const createSynth = (config: SynthConfig): Synth => {
+  const { wave, players, filter, output, envelope, gainMultiplier } = config
+  const { attack, decay, sustain, release } = envelope
   const periodicWaves = new WeakMap<AudioContext, PeriodicWave>()
 
   const setWave = (audioContext: AudioContext, oscillator: OscillatorNode) => {
@@ -256,6 +254,7 @@ export const createSynth = ({
   }
 
   return {
+    config,
     playNote(ctx, channel, { noteNumber, velocity }) {
       const baseFrequency = Util.midiNoteToFrequency(noteNumber)
       const gain = ctx.audioContext.createGain()

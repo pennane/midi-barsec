@@ -78,14 +78,12 @@ export type MidiPlayer = {
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {
-  gain: GainNode
   releaseGain: GainNode
   /** Everything that has to be stopped */
   sources: AudioScheduledSourceNode[]
   /** The ones that follow the pitch bend */
   pitched: OscillatorNode[]
   noteNumber: number
-  baseGain: number
   baseFrequency: number
   /** Only the sustain pedal keeps the note sounding */
   keyReleased: boolean

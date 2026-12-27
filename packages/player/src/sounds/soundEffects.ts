@@ -44,11 +44,10 @@ const createNoiseEffect = ({
     filter.frequency.setValueAtTime(hz, ctx.scheduledTime)
     filter.Q.setValueAtTime(sharpness, ctx.scheduledTime)
 
-    const baseGain = velocity * volume
     const gain = ctx.audioContext.createGain()
     gain.gain.setValueAtTime(0, ctx.scheduledTime)
     gain.gain.linearRampToValueAtTime(
-      baseGain,
+      velocity * volume,
       ctx.scheduledTime + attackSeconds
     )
 
@@ -71,10 +70,8 @@ const createNoiseEffect = ({
     return {
       sources,
       pitched: [],
-      gain,
       releaseGain,
       noteNumber,
-      baseGain,
       baseFrequency: 0,
       keyReleased: false
     }

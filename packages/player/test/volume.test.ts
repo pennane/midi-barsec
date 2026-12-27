@@ -2,6 +2,7 @@ import { Spec } from 'parser'
 import { expect, test } from 'vitest'
 import { processEvent } from '../src/processors/eventProcessors'
 import {
+  channelPressure,
   controlChange,
   createTestContext,
   loudnessOf,
@@ -57,4 +58,16 @@ test('setting the drum channel to full volume does not make drums quieter', () =
   expect(loudnessOf(fullVolume.oscillators[0])).toBe(
     loudnessOf(untouched.oscillators[0])
   )
+})
+
+test('channel pressure makes a channel louder until it is reset', () => {
+  const { ctx } = createTestContext()
+  const loudness = () => ctx.channels.get(0)!.gain.gain.value
+
+  processEvent(ctx, controlChange(ChannelVolumeMSB, 64))
+  processEvent(ctx, channelPressure(127))
+  expect(loudness()).toBeCloseTo(HALF_VOLUME_GAIN * 1.1)
+
+  processEvent(ctx, controlChange(ResetAllControllers, 0))
+  expect(loudness()).toBeCloseTo(HALF_VOLUME_GAIN)
 })

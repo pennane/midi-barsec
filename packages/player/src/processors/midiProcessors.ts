@@ -40,26 +40,15 @@ const setPitchBendRange = (
   setPitchBend(ctx, channel, channel.pitchBend)
 }
 
+const LOUDER_AT_FULL_PRESSURE = 0.1
+
 /** Squared, as half the wave still sounds much louder than half as loud */
 const updateLoudness = (ctx: PlaybackContext, channel: Channel) => {
   channel.gain.gain.setValueAtTime(
-    (channel.volume * channel.expression) ** 2,
+    (channel.volume * channel.expression) ** 2 *
+      (1 + channel.pressure * LOUDER_AT_FULL_PRESSURE),
     ctx.scheduledTime
   )
-}
-
-const setPressure = (
-  ctx: PlaybackContext,
-  channel: Channel,
-  pressure: number
-) => {
-  channel.pressure = pressure
-
-  for (const note of channel.notes.values()) {
-    const modulatedGain = note.baseGain * (1 + pressure * 0.1)
-    const finalGain = Math.min(modulatedGain, 1)
-    note.gain.gain.linearRampToValueAtTime(finalGain, ctx.scheduledTime)
-  }
 }
 
 const releaseKey = (ctx: PlaybackContext, channel: Channel, note: Note) => {
@@ -125,7 +114,8 @@ export const voiceMessageProcessors = {
   },
   channelPressure: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
-    setPressure(ctx, channel, (event.data1 ?? 0) / 127)
+    channel.pressure = (event.data1 ?? 0) / 127
+    updateLoudness(ctx, channel)
   },
   programChange: (ctx, event) => {
     const channel = getOrCreateChannel(ctx, event.channel)
@@ -185,7 +175,7 @@ export const controllerProcessors = {
     liftSustainPedal(ctx, channel)
     setPitchBend(ctx, channel, 0)
     channel.vibratoCents.gain.setValueAtTime(0, ctx.scheduledTime)
-    if (channel.pressure > 0) setPressure(ctx, channel, 0)
+    channel.pressure = 0
     channel.expression = 1
     channel.registeredParameter = NO_PARAMETER
     updateLoudness(ctx, channel)

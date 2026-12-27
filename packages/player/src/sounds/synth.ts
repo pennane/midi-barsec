@@ -346,11 +346,9 @@ export const createSynth = (config: SynthConfig): Synth => {
       const note: Note = {
         sources: oscillators,
         pitched: oscillators,
-        gain,
         releaseGain,
         baseFrequency,
         noteNumber,
-        baseGain: finalVelocity,
         keyReleased: false
       }
       return note

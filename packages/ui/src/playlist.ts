@@ -97,13 +97,22 @@ export class Playlist {
 
   private setQueue(queue: Queue<Song>, current = this.current): void {
     this.queue = queue
+    this.updateRepeating()
     this.unshuffled = this.shuffled
       ? createQueue(this.unshuffled, current, queue.queuedByHand).songs
       : queue.songs
   }
 
+  private updateRepeating(): void {
+    const isOnlySong = this.queue.songs.length === 1
+    this.player.setRepeating(
+      this.repeat === 'one' || (this.repeat === 'all' && isOnlySong)
+    )
+  }
+
   setRepeat(repeat: Repeat): void {
     this.repeat = repeat
+    this.updateRepeating()
     localStorage.setItem(REPEAT, repeat)
     this.onChange()
   }

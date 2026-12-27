@@ -7,6 +7,7 @@ import { Emitter } from './eventEmitter'
 import {
   calculatePosition,
   loadMidi,
+  queueNextRound,
   startPlayback,
   stopPlayback
 } from './playback'
@@ -15,6 +16,7 @@ import {
   MidiPlayer,
   MidiPlayerEventMap,
   MidiPlayerStrategies,
+  PlaybackContext,
   PlayerState
 } from './models'
 import { createOutputs, Output, Outputs } from './outputs'
@@ -30,6 +32,7 @@ function createInitialState(): PlayerState {
     beats: [],
     isKaraoke: false,
     playbackContext: null,
+    nextRound: null,
     isPlaying: false,
     pausedPosition: 0
   }
@@ -55,6 +58,9 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   private readonly sampler: (synth: SynthConfig) => void
   private clock?: Promise<void>
   private strategies: MidiPlayerStrategies
+  private isRepeating = false
+  /** Its last notes can still be heard */
+  private fadingRound: PlaybackContext | null = null
 
   constructor(
     audioContext: AudioContext,
@@ -77,28 +83,52 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   private scheduleEvents() {
-    if (!this.state.playbackContext) return
-
-    const maxTime = this.audioContext.currentTime + SCHEDULE_AHEAD_TIME
-    const context = this.state.playbackContext
-
+    if (this.position().position === 1) this.startNextRound()
+    const { playbackContext } = this.state
+    if (!playbackContext) return
     if (this.position().position === 1) {
       this.finish()
       return
     }
 
+    const isAllQueued = this.queueEvents(playbackContext)
+    if (!isAllQueued || !this.isRepeating) return
+    this.state.nextRound ??= queueNextRound(
+      this.state,
+      playbackContext,
+      this.strategies
+    )
+    this.queueEvents(this.state.nextRound)
+  }
+
+  /** Tells whether the song has nothing more to queue */
+  private queueEvents(context: PlaybackContext): boolean {
+    const maxTime = this.audioContext.currentTime + SCHEDULE_AHEAD_TIME
+
     while (context.scheduledTime < maxTime) {
       const next = context.eventIterator.next()
-      if (next.done) break
+      if (next.done) return true
       const { event, deltaTime } = next.value
       context.scheduledTime += deltaTime * context.tickDuration
       processEvent(context, event)
     }
+    return false
   }
 
-  private stopAllNotes() {
-    if (!this.state.playbackContext) return
-    for (const channel of this.state.playbackContext.channels.values()) {
+  private startNextRound() {
+    const { playbackContext, nextRound } = this.state
+    if (!playbackContext || !nextRound) return
+    playbackContext.stopped = true
+    playbackContext.vibrato.stop()
+    this.fadingRound = playbackContext
+    this.state.playbackContext = nextRound
+    this.state.nextRound = null
+  }
+
+  private stopRound(context: PlaybackContext) {
+    context.stopped = true
+    context.vibrato.stop()
+    for (const channel of context.channels.values()) {
       for (const note of channel.notes.values()) {
         try {
           for (const source of note.sources) {
@@ -114,10 +144,6 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   private start() {
-    this.emit('announcement', {
-      type: 'lyrics',
-      parts: [{ type: 'lineBreak' }]
-    })
     this.state = startPlayback(
       this.state,
       this.audioContext,
@@ -129,24 +155,25 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   private stop(position: number) {
-    this.stopAllNotes()
-    if (this.state.playbackContext) {
-      this.state.playbackContext.stopped = true
-      this.state.playbackContext.vibrato.stop()
-    }
+    const { playbackContext, nextRound } = this.state
+    if (playbackContext) this.stopRound(playbackContext)
+    if (nextRound) this.stopRound(nextRound)
     this.state = stopPlayback(this.state, position)
   }
 
   /** Cuts everything, including sounds that are queued but not yet heard */
   private silence() {
     this.reverb.cut()
-    if (!this.state.playbackContext) return
-    for (const channel of this.state.playbackContext.channels.values()) {
-      channel.gain.disconnect()
+    const { playbackContext, nextRound } = this.state
+    for (const context of [this.fadingRound, playbackContext, nextRound]) {
+      if (context) this.silenceRound(context)
     }
-    for (const bus of this.state.playbackContext.drumBuses.values()) {
-      bus.disconnect()
-    }
+    this.fadingRound = null
+  }
+
+  private silenceRound({ channels, drumBuses }: PlaybackContext) {
+    for (const channel of channels.values()) channel.gain.disconnect()
+    for (const bus of drumBuses.values()) bus.disconnect()
   }
 
   /** The song reached its end: go back to the start, letting sounds ring out */
@@ -189,6 +216,15 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
 
     this.start()
     this.emitProgress()
+  }
+
+  setRepeating(isRepeating: boolean) {
+    this.isRepeating = isRepeating
+    const { nextRound } = this.state
+    if (isRepeating || !nextRound) return
+    this.silenceRound(nextRound)
+    this.stopRound(nextRound)
+    this.state.nextRound = null
   }
 
   private pickedSynthConfigs() {

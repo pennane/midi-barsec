@@ -1,6 +1,7 @@
 import { hasKaraokeText, MidiParser, Spec, Util } from 'parser'
 import { DEFAULT_TEMPO, VIBRATO_HZ } from './constants'
 import { processEvent } from './processors/eventProcessors'
+import { announce } from './processors/metaProcessors'
 
 import {
   MidiPlayerEventMap,
@@ -68,6 +69,7 @@ function createPlaybackContext(
   audioContext: AudioContext,
   outputs: Outputs,
   strategies: MidiPlayerStrategies,
+  startSeconds: number,
   emit: <T extends MidiPlayerEventType>(
     type: T,
     detail: MidiPlayerEventMap[T]
@@ -80,10 +82,9 @@ function createPlaybackContext(
     )
   }
 
-  const now = audioContext.currentTime
   const startingSeconds = position * midi.duration()
 
-  resetReverbSends(outputs, reverbLevel(strategies.reverb, 0), now)
+  resetReverbSends(outputs, reverbLevel(strategies.reverb, 0), startSeconds)
 
   const vibrato = new OscillatorNode(audioContext, { frequency: VIBRATO_HZ })
   vibrato.start()
@@ -96,14 +97,15 @@ function createPlaybackContext(
     division,
     isKaraoke,
     tickDuration: Util.calculateTickDuration(DEFAULT_TEMPO, division),
-    scheduledTime: now,
+    scheduledTime: startSeconds,
     channels: new Map(),
     drumBuses: new Map(),
     eventIterator: midi.reader()[Symbol.iterator](),
-    startTime: now - startingSeconds,
+    startTime: startSeconds - startingSeconds,
     stopped: false,
     emit
   }
+  announce(ctx, { type: 'lyrics', parts: [{ type: 'lineBreak' }] })
   fastForward(ctx, startingSeconds)
   return ctx
 }
@@ -117,6 +119,7 @@ export function loadMidi(state: PlayerState, midi: MidiParser): PlayerState {
     beats: findBeats(midi),
     isKaraoke: hasKaraokeText(midi),
     playbackContext: null,
+    nextRound: null,
     pausedPosition: 0,
     isPlaying: false
   }
@@ -126,7 +129,13 @@ export function stopPlayback(
   state: PlayerState,
   pausedPosition: number
 ): PlayerState {
-  return { ...state, isPlaying: false, playbackContext: null, pausedPosition }
+  return {
+    ...state,
+    isPlaying: false,
+    playbackContext: null,
+    nextRound: null,
+    pausedPosition
+  }
 }
 
 /** Always builds a new context, so playing, resuming and seeking work the same */
@@ -150,7 +159,38 @@ export function startPlayback(
       audioContext,
       outputs,
       strategies,
+      audioContext.currentTime,
       emit
     )
   }
+}
+
+/** Notes the song never ends itself */
+function releaseHeldNotes(ctx: PlaybackContext, atSeconds: number): void {
+  ctx.scheduledTime = atSeconds
+  for (const channel of ctx.channels.values()) {
+    for (const note of channel.notes.values()) {
+      channel.instrument(ctx).stopNote(ctx, channel, note, { reapplied: false })
+    }
+  }
+}
+
+/** Starts exactly when the current round ends */
+export function queueNextRound(
+  state: PlayerState,
+  current: PlaybackContext,
+  strategies: MidiPlayerStrategies
+): PlaybackContext {
+  const endSeconds = current.startTime + state.midi.duration()
+  releaseHeldNotes(current, endSeconds)
+  return createPlaybackContext(
+    state.midi,
+    state.isKaraoke,
+    0,
+    current.audioContext,
+    current.outputs,
+    strategies,
+    endSeconds,
+    current.emit
+  )
 }

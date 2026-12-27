@@ -1,9 +1,9 @@
-import { readSongText, Spec, Util } from 'parser'
+import { readSongText, SongText, Spec, Util } from 'parser'
 
 import { EventProcessor } from '../models'
 
-const announceMessage: EventProcessor<Spec.MetaEvent> = (ctx, event) => {
-  const text = readSongText(event, ctx.isKaraoke)
+/** When it is heard, not when it is queued */
+export const announce: EventProcessor<SongText> = (ctx, text) => {
   const currentTime = ctx.audioContext.currentTime
   const delaySeconds = Math.max(0, ctx.scheduledTime - currentTime)
   const delayMs = delaySeconds * 1000
@@ -12,6 +12,9 @@ const announceMessage: EventProcessor<Spec.MetaEvent> = (ctx, event) => {
     ctx.emit('announcement', text)
   }, delayMs)
 }
+
+const announceMessage: EventProcessor<Spec.MetaEvent> = (ctx, event) =>
+  announce(ctx, readSongText(event, ctx.isKaraoke))
 
 const setTempo: EventProcessor<Spec.MetaEvent> = (ctx, event) => {
   const newTempo = Util.readUint24BE(event.data, 0)

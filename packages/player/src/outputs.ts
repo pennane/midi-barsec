@@ -79,11 +79,11 @@ export function createOutputs(
 export function resetReverbSends(
   { channels }: Outputs,
   level: number,
-  now: number
+  atSeconds: number
 ): void {
   for (const { reverbSend } of channels) {
-    reverbSend.gain.cancelScheduledValues(0)
-    reverbSend.gain.setValueAtTime(level, now)
+    reverbSend.gain.cancelScheduledValues(atSeconds)
+    reverbSend.gain.setValueAtTime(level, atSeconds)
   }
 }
 

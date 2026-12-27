@@ -52,6 +52,8 @@ export type MidiPlayer = {
   isPlaying(): boolean
   seek: (position: number) => void
   load: (midi: MidiParser) => Promise<MidiPlayer>
+  /** Repeats without a gap, and without `ended` */
+  setRepeating: (isRepeating: boolean) => void
   updateStrategies: (
     strategies: Partial<Omit<MidiPlayerStrategies, 'channelSounds'>>
   ) => void
@@ -169,6 +171,8 @@ export type PlayerState = {
   beats: readonly Beat[]
   isKaraoke: boolean
   playbackContext: PlaybackContext | null
+  /** Queued to start when the current round ends, if the song repeats */
+  nextRound: PlaybackContext | null
   isPlaying: boolean
   pausedPosition: number
 }

@@ -179,19 +179,19 @@ const mutedGuitar = createSynth({
   players: SOLO,
   filter: {
     type: 'closing',
-    startHarmonic: 20,
-    endHarmonic: 5,
-    closeSeconds: 0.15,
+    startHarmonic: 16,
+    endHarmonic: 3,
+    closeSeconds: 0.1,
     softestBrightness: 0.4
   },
   output: { type: 'clean' },
   envelope: {
     attack: 0.003,
     decay: 0.03,
-    sustain: { type: 'ring', level: 0.6, seconds: 0.4, halvingSemitones: 24 },
+    sustain: { type: 'ring', level: 0.6, seconds: 0.25, halvingSemitones: 24 },
     release: 0.06
   },
-  gainMultiplier: 1.5
+  gainMultiplier: 1.6
 })
 
 const overdrivenGuitar = createSynth({
@@ -437,23 +437,23 @@ const violin = createSynth({
   ...PLAIN,
   waves: oneWave('sawtooth'),
   players: SOLO,
-  vibrato: { type: 'delayed', cents: 16 },
+  vibrato: { type: 'delayed', cents: 20 },
   filter: {
-    type: 'body',
-    resonances: [
-      { hz: 460, sharpness: 1.5, boostDb: 4 },
-      { hz: 2800, sharpness: 1.5, boostDb: 4 }
-    ],
-    highCutHz: 5500
+    type: 'opening',
+    startHarmonic: 3,
+    endHarmonic: 9,
+    lowestEndHz: 2500,
+    openSeconds: 0.18,
+    softestBrightness: 0.6
   },
   output: { type: 'clean' },
   envelope: {
-    attack: 0.05,
+    attack: 0.1,
     decay: 0,
     sustain: { type: 'hold', level: 1 },
-    release: 0.18
+    release: 0.25
   },
-  gainMultiplier: 0.51
+  gainMultiplier: 0.69
 })
 
 const cello = createSynth({

@@ -25,6 +25,7 @@ const {
   BrassSection,
   SynthBrass1,
   SynthBrass2,
+  NylonStringGuitar,
   DistortionGuitar,
   OverdrivenGuitar,
   StringEnsemble1,
@@ -66,6 +67,14 @@ const BRASS_SECTIONS: number[] = [BrassSection, SynthBrass1, SynthBrass2]
 const ELECTRIC_ORGANS: number[] = [DrawbarOrgan, PercussiveOrgan, RockOrgan]
 
 const FLUTES: number[] = [Piccolo, Flute, Recorder]
+
+/** Where a string is plucked decides which of its harmonics are missing */
+const pluckedAt = (shareOfLength: number): number[] =>
+  Array.from({ length: 30 }, (_, i) => {
+    const harmonic = i + 1
+    const strength = Math.sin(harmonic * Math.PI * shareOfLength)
+    return Math.abs(strength) / harmonic / Math.sin(Math.PI * shareOfLength)
+  })
 
 /** Only heard at the start of a note, as the key goes down */
 const keyClick: Envelope = {
@@ -117,6 +126,27 @@ const electricPiano = createSynth({
     release: 0.18
   },
   gainMultiplier: 1.2
+})
+
+const nylonGuitar = createSynth({
+  ...PLAIN,
+  waves: oneWave(pluckedAt(1 / 3)),
+  players: SOLO,
+  filter: {
+    type: 'closing',
+    startHarmonic: 14,
+    endHarmonic: 3,
+    closeSeconds: 0.35,
+    softestBrightness: 0.5
+  },
+  output: { type: 'clean' },
+  envelope: {
+    attack: 0.004,
+    decay: 0.08,
+    sustain: { type: 'ring', level: 0.6, seconds: 2.2, halvingSemitones: 24 },
+    release: 0.18
+  },
+  gainMultiplier: 0.69
 })
 
 const guitar = createSynth({
@@ -420,6 +450,7 @@ export const richSynthForProgramNumber = (
   if (STRING_SECTIONS.includes(programNumber)) return stringSection
   if (BRASS_SECTIONS.includes(programNumber)) return brassSection
   if (Spec.GeneralMidiInstrument.isBrass(programNumber)) return trumpet
+  if (programNumber === NylonStringGuitar) return nylonGuitar
   if (programNumber === OverdrivenGuitar) return overdrivenGuitar
   if (programNumber === DistortionGuitar) return distortionGuitar
   if (Spec.GeneralMidiInstrument.isGuitar(programNumber)) return guitar

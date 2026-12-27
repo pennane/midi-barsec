@@ -1,5 +1,6 @@
 import { createMidiParser } from 'parser'
 import { createPlayer } from 'player'
+import { OwnSounds } from './ownSounds.ts'
 import { Playlist } from './playlist.ts'
 import './style.css'
 import { initUi } from './ui/index.ts'
@@ -37,6 +38,7 @@ compressor.connect(volumeGain)
 
 const player = createPlayer(audioContext, splitterGain)
 const playlist = new Playlist(player)
+const ownSounds = new OwnSounds(player)
 
 async function start(): Promise<void> {
   await player.load(createMidiParser(defaultMidiFile))
@@ -49,7 +51,7 @@ async function start(): Promise<void> {
   } catch (error) {
     console.error('Failed to open the saved songs:', error)
   }
-  initUi(player, playlist, volumeGain, analyserNode)
+  initUi(player, playlist, ownSounds, volumeGain, analyserNode)
   countFirstPlay(player)
 }
 

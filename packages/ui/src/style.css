@@ -389,6 +389,50 @@ option {
   opacity: 0.45;
 }
 
+.setting input {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting input:not([type='range']) {
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--track-color);
+  outline: none;
+  cursor: text;
+}
+
+.setting input:focus:not([type='range']) {
+  border-color: var(--accent);
+}
+
+.setting input:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.setting > .slider-value {
+  width: 4.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.own-sound {
+  display: block;
+  margin-top: 1.125rem;
+  font-weight: 550;
+}
+
+.own-sound[aria-expanded='true'] {
+  color: var(--accent);
+}
+
+.own-sound-actions {
+  display: flex;
+  gap: 1.25rem;
+  margin: 1.25rem 0 2rem;
+  font-weight: 550;
+}
+
 /* Covers the background lines, so the waves get a calm box */
 #display {
   padding: var(--display-padding);
@@ -610,7 +654,8 @@ label.part-name::after {
 }
 
 #volume-slider,
-.part-volume input {
+.part-volume input,
+.setting input[type='range'] {
   appearance: none;
   width: 4.5rem;
   height: 2rem;
@@ -624,7 +669,8 @@ label.part-name::after {
 }
 
 #volume-slider::-webkit-slider-thumb,
-.part-volume input::-webkit-slider-thumb {
+.part-volume input::-webkit-slider-thumb,
+.setting input::-webkit-slider-thumb {
   appearance: none;
   width: 0.6rem;
   height: 0.6rem;
@@ -633,7 +679,8 @@ label.part-name::after {
 }
 
 #volume-slider::-moz-range-thumb,
-.part-volume input::-moz-range-thumb {
+.part-volume input::-moz-range-thumb,
+.setting input::-moz-range-thumb {
   width: 0.6rem;
   height: 0.6rem;
   border: none;

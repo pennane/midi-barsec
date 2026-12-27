@@ -8,7 +8,7 @@ export const createOption = (
   text
 })
 
-const createRow = (
+export const createRow = (
   id: string,
   label: string,
   control: HTMLElement

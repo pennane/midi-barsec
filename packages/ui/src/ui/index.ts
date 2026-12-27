@@ -1,6 +1,8 @@
 import { MidiPlayer } from 'player'
+import { OwnSounds } from '../ownSounds'
 import { Playlist } from '../playlist'
 import { initIdleControls } from './idleControls'
+import { initOwnSoundList } from './ownSoundList'
 import { initPlayOrderButtons } from './playOrderButtons'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
@@ -16,6 +18,7 @@ import { initVolumeControl } from './volumeControl'
 export function initUi(
   player: MidiPlayer,
   playlist: Playlist,
+  ownSounds: OwnSounds,
   gainNode: GainNode,
   analyserNode: AnalyserNode
 ) {
@@ -27,7 +30,8 @@ export function initUi(
   initSettingsPanel()
   initIdleControls(player)
   initPlaybackController(player)
-  initStrategyControl(player)
+  initStrategyControl(player, ownSounds)
+  initOwnSoundList(player, ownSounds)
   initTextAnnouncer(player)
   initVolumeControl(gainNode)
   initVisualizer(player, playlist, analyserNode)

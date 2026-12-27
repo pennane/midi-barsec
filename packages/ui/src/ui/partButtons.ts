@@ -1,10 +1,11 @@
 import {
+  isOwnSoundId,
   isSoundName,
   MidiPlayer,
   outputOf,
   Part,
+  songSoundOf,
   soundOf,
-  SOUNDS,
   UsedChannel,
   UsedOutputs
 } from 'player'
@@ -12,6 +13,7 @@ import { Playlist } from '../playlist'
 import { layOutGrid } from './gridLayout'
 import { heardAfterClick } from './heardParts'
 import { channelName, DRUM_NAMES } from './partNames'
+import { createSoundOptions, soundName } from './soundMenu'
 
 const SAME_AS_SONG = ''
 const MAX_VOLUME_PERCENT = 150
@@ -35,28 +37,35 @@ const createSoundPicker = (
 
   select.addEventListener('change', () => {
     const { value } = select
-    const sound = isSoundName(value) || value === 'as written' ? value : undefined
+    const sound =
+      isSoundName(value) || isOwnSoundId(value) || value === 'as written'
+        ? value
+        : undefined
     void playlist.pickSound(used.channel, sound)
   })
 
   const update = () => {
     const strategies = player.currentStrategies()
-    const { playAs, channelSounds } = strategies
+    const songSound = songSoundOf(strategies)
     const writtenName = channelName(used)
     const sound = soundOf(strategies, used.channel)
-    name.textContent = sound === 'as written' ? writtenName : sound
+    name.textContent =
+      sound === 'as written' ? writtenName : soundName(strategies, sound)
 
     const asWritten = `as written (${writtenName})`
     select.replaceChildren(
-      ...(playAs === 'as written'
+      ...(songSound === 'as written'
         ? [new Option(asWritten, SAME_AS_SONG)]
         : [
-            new Option(`same as the song (${playAs})`, SAME_AS_SONG),
+            new Option(
+              `same as the song (${soundName(strategies, songSound)})`,
+              SAME_AS_SONG
+            ),
             new Option(asWritten, 'as written')
           ]),
-      ...Object.keys(SOUNDS).map((sound) => new Option(sound))
+      ...createSoundOptions(strategies)
     )
-    select.value = channelSounds[used.channel] ?? SAME_AS_SONG
+    select.value = strategies.channelSounds[used.channel] ?? SAME_AS_SONG
     if (select.selectedIndex === -1) select.value = SAME_AS_SONG
   }
 

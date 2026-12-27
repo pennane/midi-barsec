@@ -1,14 +1,14 @@
 import { MidiPlayer } from 'player'
+import { OwnSounds } from '../../ownSounds'
 import { createSavedControl } from '../savedChoice'
 import { mixStrategy, pedalStrategy, vibratoStrategy } from './controllers'
 import { percussionStrategy } from './percussion'
-import { playAsStrategy } from './playAs'
+import { createPlayAsControl } from './playAs'
 import { reverbStrategy } from './reverb'
 import { styleStrategy } from './style'
+import { UiStrategyControlDefinition } from './models'
 
 const strategies = {
-  style: styleStrategy,
-  playAs: playAsStrategy,
   percussion: percussionStrategy,
   mix: mixStrategy,
   pedal: pedalStrategy,
@@ -16,10 +16,13 @@ const strategies = {
   reverb: reverbStrategy
 } as const
 
-export function initStrategyControl(player: MidiPlayer): void {
+export function initStrategyControl(
+  player: MidiPlayer,
+  ownSounds: OwnSounds
+): void {
   const defaults = player.currentStrategies()
 
-  const controls = Object.entries(strategies).map(([type, strategy]) =>
+  const createControl = (type: string, strategy: UiStrategyControlDefinition) =>
     createSavedControl(
       strategy.createControl,
       `${type}-strategy`,
@@ -27,7 +30,14 @@ export function initStrategyControl(player: MidiPlayer): void {
       strategy.getValue(defaults),
       (value) => strategy.handler(player, value)
     )
-  )
 
-  document.getElementById('sound-settings')!.append(...controls)
+  document
+    .getElementById('sound-settings')!
+    .append(
+      createControl('style', styleStrategy),
+      createPlayAsControl(player, ownSounds),
+      ...Object.entries(strategies).map(([type, strategy]) =>
+        createControl(type, strategy)
+      )
+    )
 }

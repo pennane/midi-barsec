@@ -10,7 +10,9 @@ import {
   noteOn
 } from './helpers'
 
-const { SustainPedal } = Spec.MidiControllerChange
+const { ChannelVolumeMSB, SustainPedal } = Spec.MidiControllerChange
+const DRUM_CHANNEL = 9
+const BASS_DRUM = 36
 
 test('a song is rendered in sections without playing it', async () => {
   const { player, oscillators, rendered } = await createTestPlayer(
@@ -62,6 +64,16 @@ test('a pedal pressed in an earlier section still holds notes', async () => {
   )
   await player.render(() => {})
   expect(rendered[0].map(fadeStartOf)).toEqual([4])
+})
+
+test('a drum still ringing in the next section follows its volume', async () => {
+  const { player, rendered } = await createTestPlayer(
+    [9900, noteOn(BASS_DRUM, DRUM_CHANNEL)],
+    [200, controlChange(ChannelVolumeMSB, 0, DRUM_CHANNEL)],
+    [1000, endOfTrack()]
+  )
+  await player.render(() => {})
+  expect(rendered[0].map(loudnessOf)).toEqual([0])
 })
 
 test('notes the song never ends stop when it is over', async () => {

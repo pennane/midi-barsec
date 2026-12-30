@@ -52,9 +52,12 @@ function queueSection(
     () => {}
   )
   const sectionStart = section * SECTION_SECONDS
+  const ringOutEnd = sectionStart + SECTION_SECONDS + RING_OUT_SECONDS
+  let lastReleaseSeconds = SECTION_SECONDS
 
   for (const { event, seconds } of readTimedEvents(midi, division)) {
-    if (sectionAt(seconds) > section && !isAnyNoteHeld(ctx)) break
+    const wasNoteHeld = isAnyNoteHeld(ctx)
+    if (seconds > ringOutEnd && !wasNoteHeld) break
     if (!isMidiEvent(event)) continue
 
     ctx.scheduledTime = Math.max(0, seconds - sectionStart)
@@ -63,12 +66,15 @@ function queueSection(
     } else if (!isPercussionEvent(event)) {
       stopStruckAgain(ctx, event)
     }
+    if (wasNoteHeld) {
+      lastReleaseSeconds = Math.max(lastReleaseSeconds, ctx.scheduledTime)
+    }
   }
 
-  if (isAnyNoteHeld(ctx)) {
-    releaseHeldNotes(ctx, midi.duration() - sectionStart)
-  }
-  return Math.max(SECTION_SECONDS, ctx.scheduledTime)
+  if (!isAnyNoteHeld(ctx)) return lastReleaseSeconds
+  const songEnd = midi.duration() - sectionStart
+  releaseHeldNotes(ctx, songEnd)
+  return Math.max(lastReleaseSeconds, songEnd)
 }
 
 /** Queued once without sound, as a render has to know its length up front */

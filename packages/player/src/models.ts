@@ -74,6 +74,11 @@ export type MidiPlayer = {
   volumeOf(output: Output): number
   /** Lasts until another song is loaded */
   setVolume(output: Output, volume: number): void
+  /**
+   * The whole loaded song as it would be heard now, without playing it.
+   * Progress goes up to 1.
+   */
+  render(onProgress: (progress: number) => void): Promise<AudioBuffer>
 } & Subscriber<MidiPlayerEventMap>
 
 export type Note = {
@@ -145,7 +150,7 @@ export type Channel = {
 
 export type PlaybackContext = {
   strategies: MidiPlayerStrategies
-  audioContext: AudioContext
+  audioContext: BaseAudioContext
   outputs: Outputs
   drumBuses: Map<DrumGroup, GainNode>
   vibrato: OscillatorNode

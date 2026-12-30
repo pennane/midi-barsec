@@ -18,7 +18,7 @@ const createDistortionCurve = (drive: number): Float32Array<ArrayBuffer> => {
 }
 
 const createAmp = (
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   output: AudioNode,
   { drive, lowCutHz, highCutHz, biteDb, volume }: AmpConfig
 ): AudioNode => {

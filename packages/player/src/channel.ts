@@ -27,7 +27,7 @@ const instrumentHandler = (channelIndex: number) => {
 }
 
 export function createSoundChannel(
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   destination: AudioNode
 ): SoundChannel {
   const gain = audioContext.createGain()

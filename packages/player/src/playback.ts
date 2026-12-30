@@ -22,7 +22,7 @@ import {
 } from './typeGuards'
 
 export function calculatePosition(
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   state: PlayerState
 ): number {
   if (!state.isPlaying || !state.playbackContext) return state.pausedPosition
@@ -62,18 +62,16 @@ function fastForward(ctx: PlaybackContext, seconds: number) {
   }
 }
 
-function createPlaybackContext(
+type Emit = PlaybackContext['emit']
+
+export function createContext(
   midi: MidiParser,
   isKaraoke: boolean,
-  position: number,
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   outputs: Outputs,
   strategies: MidiPlayerStrategies,
   startSeconds: number,
-  emit: <T extends MidiPlayerEventType>(
-    type: T,
-    detail: MidiPlayerEventMap[T]
-  ) => void
+  emit: Emit
 ): PlaybackContext {
   const division = midi.header.division
   if (typeof division !== 'number') {
@@ -82,14 +80,12 @@ function createPlaybackContext(
     )
   }
 
-  const startingSeconds = position * midi.duration()
-
   resetReverbSends(outputs, reverbLevel(strategies.reverb, 0), startSeconds)
 
   const vibrato = new OscillatorNode(audioContext, { frequency: VIBRATO_HZ })
   vibrato.start()
 
-  const ctx: PlaybackContext = {
+  return {
     strategies,
     audioContext,
     outputs,
@@ -101,10 +97,33 @@ function createPlaybackContext(
     channels: new Map(),
     drumBuses: new Map(),
     eventIterator: midi.reader()[Symbol.iterator](),
-    startTime: startSeconds - startingSeconds,
+    startTime: startSeconds,
     stopped: false,
     emit
   }
+}
+
+function createPlaybackContext(
+  midi: MidiParser,
+  isKaraoke: boolean,
+  position: number,
+  audioContext: BaseAudioContext,
+  outputs: Outputs,
+  strategies: MidiPlayerStrategies,
+  startSeconds: number,
+  emit: Emit
+): PlaybackContext {
+  const startingSeconds = position * midi.duration()
+  const ctx = createContext(
+    midi,
+    isKaraoke,
+    audioContext,
+    outputs,
+    strategies,
+    startSeconds,
+    emit
+  )
+  ctx.startTime = startSeconds - startingSeconds
   announce(ctx, { type: 'lyrics', parts: [{ type: 'lineBreak' }] })
   fastForward(ctx, startingSeconds)
   return ctx
@@ -141,7 +160,7 @@ export function stopPlayback(
 /** Always builds a new context, so playing, resuming and seeking work the same */
 export function startPlayback(
   state: PlayerState,
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   outputs: Outputs,
   strategies: MidiPlayerStrategies,
   emit: <T extends MidiPlayerEventType>(
@@ -166,7 +185,7 @@ export function startPlayback(
 }
 
 /** Notes the song never ends itself */
-function releaseHeldNotes(ctx: PlaybackContext, atSeconds: number): void {
+export function releaseHeldNotes(ctx: PlaybackContext, atSeconds: number): void {
   ctx.scheduledTime = atSeconds
   for (const channel of ctx.channels.values()) {
     for (const note of channel.notes.values()) {

@@ -359,7 +359,7 @@ const connectLevel = (
 }
 
 const createPeriodicWave = (
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   harmonicLevels: HarmonicLevels
 ): PeriodicWave =>
   audioContext.createPeriodicWave(
@@ -373,9 +373,9 @@ export type Synth = Instrument & { config: SynthConfig }
 export const SOLO: readonly Player[] = [{ cents: 0, delaySeconds: 0 }]
 
 const createWaveSetter = (shape: WaveShape) => {
-  const periodicWaves = new WeakMap<AudioContext, PeriodicWave>()
+  const periodicWaves = new WeakMap<BaseAudioContext, PeriodicWave>()
 
-  return (audioContext: AudioContext, oscillator: OscillatorNode) => {
+  return (audioContext: BaseAudioContext, oscillator: OscillatorNode) => {
     if (typeof shape === 'string') {
       oscillator.type = shape
       return

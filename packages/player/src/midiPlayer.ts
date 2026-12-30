@@ -19,7 +19,8 @@ import {
   PlaybackContext,
   PlayerState
 } from './models'
-import { createOutputs, Output, Outputs } from './outputs'
+import { allOutputs, createOutputs, Output, Outputs } from './outputs'
+import { renderSong } from './renderSong'
 import { createReverb, Reverb } from './reverb'
 import { createSampler } from './sample'
 import { SynthConfig } from './sounds/synth'
@@ -295,9 +296,13 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
   }
 
   /** Squared like the volumes in songs, see `updateLoudness` */
+  private gateLevel(output: Output): number {
+    return this.isHeard(output) ? this.volumeOf(output) ** 2 : 0
+  }
+
   private updateGate(output: Output) {
     output.gate.gain.setTargetAtTime(
-      this.isHeard(output) ? this.volumeOf(output) ** 2 : 0,
+      this.gateLevel(output),
       this.audioContext.currentTime,
       CLICK_FREE_GATE_SECONDS
     )
@@ -308,6 +313,31 @@ class Player extends Emitter<MidiPlayerEventMap> implements MidiPlayer {
     this.silencedOutputs.clear()
     this.volumes.clear()
     for (const output of changed) this.updateGate(output)
+  }
+
+  async render(onProgress: (progress: number) => void) {
+    const { midi } = this.state
+    const { division } = midi.header
+    if (typeof division !== 'number') throw new Error('Unsupported division')
+
+    const levels = allOutputs(this.outputs).map((output) =>
+      this.gateLevel(output)
+    )
+    const setGates = (outputs: Outputs) =>
+      allOutputs(outputs).forEach(({ gate }, i) => {
+        gate.gain.value = levels[i]
+      })
+
+    return renderSong(
+      {
+        midi,
+        division,
+        strategies: this.strategies,
+        sampleRate: this.audioContext.sampleRate,
+        setGates
+      },
+      onProgress
+    )
   }
 
   position() {

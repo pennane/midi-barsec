@@ -70,21 +70,29 @@ const liftSustainPedal = (ctx: PlaybackContext, channel: Channel) => {
   }
 }
 
+/** Makes room for a new note on the same key */
+export const stopStruckAgain: EventProcessor<Spec.MidiChannelMessage> = (
+  ctx,
+  event
+) => {
+  const channel = getOrCreateChannel(ctx, event.channel)
+  const note = channel.notes.get(event.data1)
+  if (!note) return
+
+  try {
+    channel.instrument(ctx).stopNote(ctx, channel, note, {
+      reapplied: note.keyReleased
+    })
+  } catch {}
+  channel.notes.delete(event.data1)
+}
+
 export const voiceMessageProcessors = {
   noteOn: (ctx, event) => {
+    stopStruckAgain(ctx, event)
     const channel = getOrCreateChannel(ctx, event.channel)
     const velocity = (event.data2 ?? 0) / 127
     const noteNumber = event.data1
-    const existingNote = channel.notes.get(noteNumber)
-
-    if (existingNote) {
-      try {
-        channel.instrument(ctx).stopNote(ctx, channel, existingNote, {
-          reapplied: existingNote.keyReleased
-        })
-      } catch {}
-      channel.notes.delete(noteNumber)
-    }
 
     const newNote = channel.instrument(ctx).playNote(ctx, channel, {
       noteNumber,

@@ -1,6 +1,7 @@
 import { MidiParser, Spec } from 'parser'
 import { CHANNEL_COUNT, DRUM_CHANNEL } from './constants'
 import {
+  DRUM_GROUPS,
   DrumGroup,
   drumGroupsWithNotes
 } from './drums/drumGroups'
@@ -29,6 +30,11 @@ export type Part = number | DrumGroup
 export const outputOf = ({ channels, drums }: Outputs, part: Part): Output =>
   typeof part === 'number' ? channels[part] : drums[part]
 
+export const allOutputs = ({ channels, drums }: Outputs): readonly Output[] => [
+  ...channels,
+  ...DRUM_GROUPS.map((group) => drums[group])
+]
+
 export type UsedChannel = {
   channel: number
   /** Of its first note, a few songs change it later */
@@ -40,7 +46,7 @@ export type UsedOutputs = {
   drums: readonly DrumGroup[]
 }
 
-const createOutput = (audioContext: AudioContext): Output => {
+const createOutput = (audioContext: BaseAudioContext): Output => {
   const sound = audioContext.createGain()
   const gate = audioContext.createGain()
   sound.connect(gate)
@@ -48,7 +54,7 @@ const createOutput = (audioContext: AudioContext): Output => {
 }
 
 export function createOutputs(
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   destination: AudioNode,
   reverbInput: AudioNode
 ): Outputs {

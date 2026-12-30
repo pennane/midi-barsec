@@ -63,7 +63,7 @@ const fillWithEchoes = (
   for (let i = 0; i < samples.length; i++) samples[i] /= Math.sqrt(energy)
 }
 
-const createEchoes = (audioContext: AudioContext): AudioBuffer => {
+const createEchoes = (audioContext: BaseAudioContext): AudioBuffer => {
   const { sampleRate } = audioContext
   const length = sampleRate * FADE_OUT_SECONDS
   const echoes = audioContext.createBuffer(2, length, sampleRate)
@@ -74,7 +74,7 @@ const createEchoes = (audioContext: AudioContext): AudioBuffer => {
 }
 
 export function createReverb(
-  audioContext: AudioContext,
+  audioContext: BaseAudioContext,
   destination: AudioNode
 ): Reverb {
   const echoes = createEchoes(audioContext)

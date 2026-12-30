@@ -2,7 +2,7 @@ import { SoundContext } from '../models'
 
 const NOISE_SECONDS = 2
 
-const createNoise = (audioContext: AudioContext): AudioBuffer => {
+const createNoise = (audioContext: BaseAudioContext): AudioBuffer => {
   const { sampleRate } = audioContext
   const buffer = audioContext.createBuffer(
     1,

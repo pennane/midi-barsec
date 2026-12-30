@@ -39,6 +39,11 @@ const createFakeNode = () => ({
   pan: createFakeParam(0),
   Q: createFakeParam(1),
   delayTime: createFakeParam(0),
+  threshold: createFakeParam(-24),
+  knee: createFakeParam(30),
+  ratio: createFakeParam(12),
+  attack: createFakeParam(0.003),
+  release: createFakeParam(0.25),
   output: undefined as unknown,
   connect(destination: object) {
     if ('inputs' in destination) {
@@ -92,10 +97,15 @@ const createFakeAudio = () => {
     createBiquadFilter: createFakeNode,
     createConvolver: createFakeNode,
     createDelay: createFakeNode,
+    createDynamicsCompressor: createFakeNode,
     sampleRate: 10,
-    createBuffer: (_channels: number, length: number) => ({
-      getChannelData: () => new Float32Array(length)
-    }),
+    createBuffer: (channelCount: number, length: number) => {
+      const channels = Array.from(
+        { length: channelCount },
+        () => new Float32Array(length)
+      )
+      return { getChannelData: (channel: number) => channels[channel] }
+    },
     createBufferSource: () => {
       const noise = createFakeNode()
       noises.push(noise)
@@ -164,6 +174,19 @@ export const createTestPlayer = async (...song: SongEvent[]) => {
     return createFakeNode()
   })
 
+  const rendered: ReturnType<typeof createFakeAudio>['oscillators'][] = []
+  vi.stubGlobal('OfflineAudioContext', function (_: number, length: number) {
+    const { audioContext, oscillators } = createFakeAudio()
+    return {
+      ...audioContext,
+      destination: createFakeNode(),
+      startRendering: async () => {
+        rendered.push(oscillators)
+        return audioContext.createBuffer(2, length)
+      }
+    }
+  })
+
   const division = 500 // makes one tick a millisecond at the default tempo
   function* reader() {
     for (const [deltaTime, event] of song) yield { deltaTime, event }
@@ -185,7 +208,14 @@ export const createTestPlayer = async (...song: SongEvent[]) => {
     tick()
   }
 
-  return { player, midi, oscillators, advanceTo }
+  return {
+    player,
+    midi,
+    oscillators,
+    advanceTo,
+    /** Of each section, timed from its start */
+    rendered
+  }
 }
 
 export const noteOn = (

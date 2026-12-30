@@ -1,7 +1,7 @@
 import { MidiPlayer } from 'player'
 import { Playlist } from '../playlist'
 import { wavFileName } from '../songTitle'
-import { encodeWav, levelAndTrim } from '../wav'
+import { toWav } from '../wav'
 
 const DOWNLOAD_STARTED_MS = 10_000
 
@@ -34,7 +34,7 @@ export function initSaveWavButton(
     try {
       const sound = await player.render(showProgress)
       const ears = [sound.getChannelData(0), sound.getChannelData(1)]
-      download(encodeWav(levelAndTrim(ears), sound.sampleRate), fileName)
+      download(await toWav(ears, sound.sampleRate), fileName)
       button.textContent = LABEL
     } catch (error) {
       console.error('Failed to save the song:', error)

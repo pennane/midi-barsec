@@ -1,34 +1,37 @@
 import { expect, test } from 'vitest'
-import { encodeWav, levelAndTrim } from '../src/wav'
+import { toWav } from '../src/wav'
 
-const channel = (...samples: number[]) => Float32Array.from(samples)
+const HEADER_BYTES = 44
+const PEAK = 29195 // 0.891 of the highest sample
 
-const expectCloseTo = (samples: Float32Array, expected: number[]) => {
-  expect(samples).toHaveLength(expected.length)
-  expected.forEach((value, i) => expect(samples[i]).toBeCloseTo(value))
-}
+const ear = (...samples: number[]) => Float32Array.from(samples)
 
-test('the loudest sample ends up just under the maximum in both ears', () => {
-  const [left, right] = levelAndTrim([channel(0.1, -0.2), channel(0.05, 0.1)])
-  expectCloseTo(left, [0.4455, -0.891])
-  expectCloseTo(right, [0.2228, 0.4455])
-})
+const samplesOf = async (ears: Float32Array[]) => [
+  ...new Int16Array(await toWav(ears, 44100), HEADER_BYTES)
+]
 
-test('the silent end is cut off where both ears are silent', () => {
-  const [left, right] = levelAndTrim([
-    channel(0, 1, 0, 0, 0.00001),
-    channel(0, 0, 0.5, 0, 0)
+test('the loudest sample ends up just under the maximum in both ears', async () => {
+  expect(await samplesOf([ear(0.1, -0.2), ear(0.05, 0.1)])).toEqual([
+    ...[PEAK / 2, PEAK / 4].map(Math.round),
+    ...[-PEAK, PEAK / 2].map(Math.round)
   ])
-  expect([left.length, right.length]).toEqual([3, 3])
 })
 
-test('a song with every part silenced keeps its length', () => {
-  const silence = channel(0, 0, 0)
-  expect(levelAndTrim([silence, silence])).toEqual([silence, silence])
+test('the silent end is cut off where both ears are silent', async () => {
+  const samples = await samplesOf([
+    ear(0, 1, 0, 0, 0.00001),
+    ear(0, 0, 0.5, 0, 0)
+  ])
+  expect(samples).toEqual([0, 0, PEAK, 0, 0, Math.round(PEAK / 2)])
 })
 
-test('a wav file starts with its format and alternates between the ears', () => {
-  const file = encodeWav([channel(0, 1.5), channel(-1, 0)], 44100)
+test('a song with every part silenced keeps its length', async () => {
+  const silence = ear(0, 0, 0)
+  expect(await samplesOf([silence, silence])).toEqual([0, 0, 0, 0, 0, 0])
+})
+
+test('a wav file starts with its format', async () => {
+  const file = await toWav([ear(0, 1), ear(-1, 0)], 44100)
   const view = new DataView(file)
   const textAt = (offset: number) =>
     new TextDecoder().decode(new Uint8Array(file, offset, 4))
@@ -44,7 +47,20 @@ test('a wav file starts with its format and alternates between the ears', () => 
   expect(view.getUint16(32, true)).toBe(4) // bytes per moment
   expect(view.getUint16(34, true)).toBe(16) // bits per sample
   expect(view.getUint32(40, true)).toBe(8) // bytes of sound
-  expect(
-    [44, 46, 48, 50].map((offset) => view.getInt16(offset, true))
-  ).toEqual([0, -32767, 32767, 0])
+})
+
+test('writing a long song leaves room for playing music', async () => {
+  const minute = new Float32Array(60 * 44100).fill(0.5)
+  let isWriting = true
+  let turnsForOthers = 0
+  const takeTurn = () => {
+    turnsForOthers++
+    if (isWriting) setImmediate(takeTurn)
+  }
+  setImmediate(takeTurn)
+
+  await toWav([minute, minute], 44100)
+  isWriting = false
+
+  expect(turnsForOthers).toBeGreaterThan(10)
 })

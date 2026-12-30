@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readFileName, readOldName } from '../src/songTitle'
+import { readFileName, readOldName, wavFileName } from '../src/songTitle'
 
 test('album files tell the track, artist, year and title', () => {
   expect(readFileName('09-radiohead_2003-there_there-[k].mid')).toEqual({
@@ -31,5 +31,15 @@ test('a song the user has renamed keeps its name', () => {
   expect(readOldName('My favorite', fileName).title).toBe('My favorite')
   expect(readOldName('01-muse_2018-algorithm-[k]', fileName).title).toBe(
     'algorithm'
+  )
+})
+
+test('a wav file is named after its song, without forbidden characters', () => {
+  expect(wavFileName({ artist: 'Sibelius', title: 'Étude' })).toBe(
+    'Sibelius - Étude.wav'
+  )
+  expect(wavFileName({ artist: null, title: 'Étude' })).toBe('Étude.wav')
+  expect(wavFileName({ artist: 'AC/DC', title: 'Who? Me: "Live"' })).toBe(
+    'AC-DC - Who- Me- -Live-.wav'
   )
 })

@@ -5,6 +5,7 @@ import { initIdleControls } from './idleControls'
 import { initPlayOrderButtons } from './playOrderButtons'
 import { initPlaybackController } from './playbackController'
 import { initProgressBar } from './progressBar'
+import { initSaveWavButton } from './saveWavButton'
 import { initSettingsPanel } from './settingsPanel'
 import { initSidebar } from './sidebar'
 import { initSoundEditor } from './soundEditor'
@@ -27,6 +28,7 @@ export function initUi(
   initSidebar(playlist)
   initPlayOrderButtons(playlist)
   initSongEditor()
+  initSaveWavButton(player, playlist)
   initSettingsPanel()
   initIdleControls(player)
   initPlaybackController(player)

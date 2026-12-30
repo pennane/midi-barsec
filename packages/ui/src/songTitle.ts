@@ -47,3 +47,13 @@ export function readOldName(name: string, fileName: string): SongTitle {
   const isRenamed = withoutExtension(name) !== withoutExtension(fileName)
   return isRenamed ? { ...read, title: name } : read
 }
+
+const FORBIDDEN_IN_FILE_NAMES = /[/\\:*?"<>|]/g
+
+export function wavFileName({
+  artist,
+  title
+}: Pick<SongTitle, 'artist' | 'title'>): string {
+  const name = artist ? `${artist} - ${title}` : title
+  return `${name.replace(FORBIDDEN_IN_FILE_NAMES, '-')}.wav`
+}

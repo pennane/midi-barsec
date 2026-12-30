@@ -149,6 +149,14 @@ button:disabled {
   margin-left: auto;
 }
 
+#save-wav {
+  font-variant-numeric: tabular-nums;
+}
+
+#save-wav:disabled {
+  opacity: 1;
+}
+
 #theme-toggle svg {
   display: block;
   width: 1.125rem;
@@ -866,5 +874,12 @@ label.part-name::after {
 
   #volume-slider {
     width: 2.5rem;
+  }
+}
+
+/* Without the title, the buttons fit on one line */
+@media (max-width: 420px) {
+  #top-bar h1 {
+    display: none;
   }
 }

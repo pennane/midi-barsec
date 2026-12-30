@@ -1,4 +1,5 @@
 export * from './constants'
+export { connectMastering } from './mastering'
 export { createPlayer } from './midiPlayer'
 export type {
   ChannelSounds,
